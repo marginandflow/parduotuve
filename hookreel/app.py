@@ -64,6 +64,7 @@ h2{{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}}
 label{{display:block;margin:16px 0 6px;font-weight:500;font-size:14px}}label small{{color:var(--mute);font-weight:400}}
 input,select{{width:100%;padding:13px 14px;font:inherit;color:var(--text);background:#0c0c0f;border:1px solid var(--line2);border-radius:12px;outline:none;transition:border-color .2s}}
 input:focus,select:focus{{border-color:var(--accent)}}input[type=file]{{padding:11px}}
+input::file-selector-button{{font:inherit;font-weight:600;color:var(--text);background:#222228;border:1px solid var(--line2);border-radius:8px;padding:6px 12px;margin-right:12px;cursor:pointer}}
 .row{{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}@media(max-width:560px){{.row{{grid-template-columns:1fr}}}}
 .btn{{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding:14px 22px;font:inherit;font-weight:600;
 background:var(--accent);color:var(--ink);border:0;border-radius:12px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s}}
