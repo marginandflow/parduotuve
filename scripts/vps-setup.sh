@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Set up HookReel + MoneyPrinterTurbo on a fresh Ubuntu 24.04 VPS, served at https://app.tryhookreel.com.
 # Run as root. Safe to run again: it updates the code and restarts the services.
-# Needs HOOKREEL_ACCESS_CODES (comma-separated) on the first run; later runs keep /etc/hookreel.env.
+# Needs HOOKREEL_ADMIN_TOKEN on the first run; later runs keep /etc/hookreel.env.
+# A timer fetches main every 5 minutes and runs this script again when it changed.
 set -euo pipefail
 DOMAIN=${DOMAIN:-app.tryhookreel.com}
 
@@ -13,7 +14,8 @@ id hookreel >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/ho
 cd /opt/hookreel
 [ -d mpt ] || git clone --depth 1 https://github.com/harry0703/MoneyPrinterTurbo mpt
 [ -d app ] || git clone --depth 1 https://github.com/marginandflow/parduotuve app
-git -C app pull -q
+git config --global --add safe.directory /opt/hookreel/app
+git -C app fetch -q origin main && git -C app reset -q --hard origin/main
 [ -d venv ] || python3 -m venv venv
 venv/bin/pip install -q -r mpt/requirements.txt fastapi uvicorn python-multipart requests
 # The MoneyPrinterTurbo API has no password: keep it on localhost.
@@ -22,8 +24,8 @@ mkdir -p output
 chown -R hookreel:hookreel /opt/hookreel
 
 if [ ! -f /etc/hookreel.env ]; then
-  : "${HOOKREEL_ACCESS_CODES:?set HOOKREEL_ACCESS_CODES on the first run}"
-  printf 'HOOKREEL_ACCESS_CODES=%s\n' "$HOOKREEL_ACCESS_CODES" > /etc/hookreel.env
+  : "${HOOKREEL_ADMIN_TOKEN:?set HOOKREEL_ADMIN_TOKEN on the first run}"
+  printf 'HOOKREEL_ADMIN_TOKEN=%s\n' "$HOOKREEL_ADMIN_TOKEN" > /etc/hookreel.env
   chmod 600 /etc/hookreel.env
 fi
 
@@ -61,7 +63,22 @@ $DOMAIN {
 }
 EOF
 
+cat > /etc/systemd/system/hookreel-update.service <<'EOF'
+[Unit]
+Description=Deploy new HookReel commits from GitHub
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'cd /opt/hookreel/app && git fetch -q origin main && test "$$(git rev-parse HEAD)" != "$$(git rev-parse origin/main)" && git show origin/main:scripts/vps-setup.sh > /root/vps-setup.sh && bash /root/vps-setup.sh || true'
+EOF
+cat > /etc/systemd/system/hookreel-update.timer <<'EOF'
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
-systemctl enable --now mpt hookreel caddy
+systemctl enable --now mpt hookreel caddy hookreel-update.timer
 systemctl restart mpt hookreel caddy
 echo "HookReel set up for https://$DOMAIN"
