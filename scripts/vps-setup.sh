@@ -4,6 +4,8 @@
 # Needs HOOKREEL_ADMIN_TOKEN on the first run; later runs keep /etc/hookreel.env.
 # A timer fetches main every 5 minutes and runs this script again when it changed.
 set -euo pipefail
+export HOME=${HOME:-/root}  # post-install hooks run without HOME
+exec > >(tee -a /var/log/hookreel-setup.log) 2>&1
 DOMAIN=${DOMAIN:-app.tryhookreel.com}
 
 export DEBIAN_FRONTEND=noninteractive
@@ -14,7 +16,7 @@ id hookreel >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/ho
 cd /opt/hookreel
 [ -d mpt ] || git clone --depth 1 https://github.com/harry0703/MoneyPrinterTurbo mpt
 [ -d app ] || git clone --depth 1 https://github.com/marginandflow/parduotuve app
-git config --global --add safe.directory /opt/hookreel/app
+git config --system --add safe.directory /opt/hookreel/app
 git -C app fetch -q origin main && git -C app reset -q --hard origin/main
 [ -d venv ] || python3 -m venv venv
 venv/bin/pip install -q -r mpt/requirements.txt fastapi uvicorn python-multipart requests
