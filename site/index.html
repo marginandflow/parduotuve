@@ -215,7 +215,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script>
 {
   // Stripe Payment Links (live). After payment Stripe redirects to the app, which turns the plan on.
-  const CHECKOUT = {creator: "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00", pro: "https://buy.stripe.com/28E4gAa7U4Tk7FtdC46kg01"};
+  const CHECKOUT = {creator: "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00", pro: "https://buy.stripe.com/14A7sMbbYfxY6Bp8hK6kg02"};
   document.querySelectorAll(".checkout").forEach(a => a.href = CHECKOUT[a.dataset.plan]);
 
   const P = {name: "ZipCharge", problem: "your phone dies before lunch", benefit: "it charges two devices at once", audience: "commuters", price: "$19.99"};

@@ -22,7 +22,7 @@ OUT = Path(os.environ.get("HOOKREEL_OUT", "output"))
 ADMIN_TOKEN = os.environ.get("HOOKREEL_ADMIN_TOKEN", "")
 CHECKOUT = {
     "creator": "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00",
-    "pro": "https://buy.stripe.com/28E4gAa7U4Tk7FtdC46kg01",
+    "pro": "https://buy.stripe.com/14A7sMbbYfxY6Bp8hK6kg02",
 }
 COOKIE = "hr"
 VOICES = {
