@@ -63,6 +63,7 @@ def client(monkeypatch, tmp_path):
 
     monkeypatch.setattr(appmod, "store", Store(tmp_path / "t.db"))
     monkeypatch.setattr(appmod, "stripe", Stripe(tmp_path / "stripe.key"))
+    monkeypatch.setattr(appmod, "JOBS", {})
     started = []
     monkeypatch.setattr(appmod, "_run", lambda *a: started.append(a))
     c = TestClient(appmod.app)
@@ -174,3 +175,10 @@ def test_stripe_key_check(monkeypatch):
         monkeypatch.setattr(accounts.requests, "get", lambda url, **kw: R(codes[url.split("/v1/")[1]]))
         assert (accounts.check_key("sk_live_x") == "") is ok
     assert accounts.check_key("pk_live_x")
+
+
+def test_health_busy_while_rendering(client):
+    assert client.get("/health").json() == {"status": "idle"}
+    client.post("/start", data={"email": "a@b.co"})
+    client.post("/jobs", data=_form(), files=_jpegs())
+    assert client.get("/health").json() == {"status": "busy"}

@@ -336,6 +336,13 @@ def job_file(job_id: str, hook: str):
     return FileResponse(OUT / "jobs" / job_id / f"{hook}.mp4", media_type="video/mp4", filename=f"{hook}.mp4")
 
 
+@app.get("/health")
+def health():
+    """The deploy timer waits for "idle" so a redeploy never kills a render in progress."""
+    busy = any(j["status"] in ("queued", "rendering") for j in JOBS.values())
+    return {"status": "busy" if busy else "idle"}
+
+
 def _admin_ok(t: str) -> bool:
     return bool(ADMIN_TOKEN) and secrets.compare_digest(t, ADMIN_TOKEN)
 

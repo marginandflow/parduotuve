@@ -70,7 +70,7 @@ cat > /etc/systemd/system/hookreel-update.service <<'EOF'
 Description=Deploy new HookReel commits from GitHub
 [Service]
 Type=oneshot
-ExecStart=/bin/bash -c 'cd /opt/hookreel/app && git fetch -q origin main && test "$$(git rev-parse HEAD)" != "$$(git rev-parse origin/main)" && git show origin/main:scripts/vps-setup.sh > /root/vps-setup.sh && bash /root/vps-setup.sh || true'
+ExecStart=/bin/bash -c '! curl -s -m 5 127.0.0.1:8000/health | grep -q busy && cd /opt/hookreel/app && git fetch -q origin main && test "$$(git rev-parse HEAD)" != "$$(git rev-parse origin/main)" && git show origin/main:scripts/vps-setup.sh > /root/vps-setup.sh && bash /root/vps-setup.sh || true'
 EOF
 cat > /etc/systemd/system/hookreel-update.timer <<'EOF'
 [Timer]
