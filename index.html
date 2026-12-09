@@ -14,8 +14,8 @@
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--ink:#0d0d10;--text:#17171c;--mute:#5d5d68;--line:rgba(13,13,16,.09);--line2:rgba(13,13,16,.16);
 --accent:#c8ff2e;--dark:#0b0b0e;--r:24px;--shadow:0 1px 2px rgba(13,13,16,.04),0 12px 40px rgba(13,13,16,.07)}
-*{box-sizing:border-box}html{background:var(--bg);overflow-x:clip}
-body{margin:0;color:var(--text);font:17px/1.55 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;color:var(--text);font:17px/1.55 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}svg,img,video{display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 .serif{font-family:"Instrument Serif",serif;font-weight:400;font-style:italic;letter-spacing:-.01em}
@@ -290,16 +290,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   const P = {name: "ZipCharge", problem: "your phone dies before lunch", benefit: "it charges two devices at once", audience: "commuters", price: "$19.99"};
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const H = [
-    ["Problem first", `If ${P.problem}, stop scrolling. This is ${P.name}. ${cap(P.benefit)}. It was made for ${P.audience}.`],
-    ["You've seen it", `You've probably seen ${P.name} all over your feed. Here's what it actually does: ${P.benefit}.`],
-    ["Gift angle", `Struggling to find a gift for ${P.audience}? Look at ${P.name}. ${cap(P.benefit)}. Simple, useful, and easy to wrap.`],
-    ["Price reveal", `Guess how much this costs. This is ${P.name}, and ${P.benefit}. It's only ${P.price}.`],
-    ["POV", `POV: you're done with the fact that ${P.problem}. Enter ${P.name}. ${cap(P.benefit)}.`],
-    ["Three reasons", `Three reasons ${P.audience} love ${P.name}. One: ${P.benefit}. Two: it fixes the moment when ${P.problem}. Three: it's easy to start using.`],
-    ["Don't buy unless", `Don't buy ${P.name} unless you're tired of the fact that ${P.problem}. Because ${P.benefit}.`],
-    ["Stop doing this", `Stop putting up with it when ${P.problem}. ${P.name} exists, and ${P.benefit}.`],
-    ["Nobody talks about", `Why does nobody talk about ${P.name}? ${cap(P.benefit)}. If you're one of the ${P.audience} who know that ${P.problem}, this one's for you.`],
-    ["Didn't know you needed", `Things ${P.audience} didn't know they needed: ${P.name}. ${cap(P.benefit)}. No more days when ${P.problem}.`],
+    ["Problem first", `If ${P.problem}, you need to see this. It's called ${P.name}, and ${P.benefit}. Made for ${P.audience}.`],
+    ["You've seen it", `Okay, you've probably seen ${P.name} on your feed. So here's what it actually does: ${P.benefit}.`],
+    ["Gift angle", `Gift idea for ${P.audience} that they'll actually use. ${P.name}. ${cap(P.benefit)}. Easy win.`],
+    ["Price reveal", `Guess how much this was. This is ${P.name}, ${P.benefit}, and it's only ${P.price}.`],
+    ["POV", `POV: you finally found the fix for when ${P.problem}. ${P.name}. ${cap(P.benefit)}.`],
+    ["Three reasons", `Three reasons ${P.audience} should try ${P.name}. One, ${P.benefit}. Two, it's made for when ${P.problem}. Three, it's so easy to use.`],
+    ["Don't buy unless", `Don't buy ${P.name} unless ${P.problem}. Because honestly, ${P.benefit}.`],
+    ["Stop doing this", `Stop putting up with it when ${P.problem}. ${P.name} is a thing, and ${P.benefit}.`],
+    ["Nobody talks about", `Why is nobody talking about ${P.name}? ${cap(P.benefit)}. If you're one of the ${P.audience} who knows the feeling when ${P.problem}, this is for you.`],
+    ["Didn't know you needed", `Things ${P.audience} didn't know they needed, part one. ${P.name}. ${cap(P.benefit)}.`],
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -311,7 +311,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   list.innerHTML = H.map(([label], i) => `<li><button type="button" data-i="${i}" aria-pressed="false"><span>${esc(label)}</span><small aria-hidden="true">${String(i + 1).padStart(2, "0")}</small></button></li>`).join("");
   const pick = i => {
     list.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
-    out.textContent = H[i][1] + " Tap the cart below to check it out.";
+    out.textContent = H[i][1] + " Tap the cart below to grab one.";
     meta.textContent = `Hook “${H[i][0]}” · sample product ZipCharge · about ${Math.round(out.textContent.split(/\s+/).length / 2.5)} seconds of voiceover`;
   };
   list.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
