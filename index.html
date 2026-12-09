@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HookReel</title>
+<meta name="claude:search" content="Landing page for HookReel, a tool that turns product photos into ten faceless vertical videos, each opening with a different hook, for TikTok Shop affiliates and small sellers. A row of phone screens shows sample hooks, followed by how it works, the hook list, pricing plans and questions. Also: product video maker, sales page, SaaS landing page.">
+<link rel="canonical" href="https://tryhookreel.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a confident product launch page, plain words
+   IDEA a creator's contact sheet: one product shot ten ways, phones side by side
+   PICTURE a strip of five phone screens, same product, five different opening hooks
+   COLOUR white ground, coral #ff4d2e field, ink #14161a, mint #00b37e for "ready" ticks
+   TYPE Figtree 800 display + Figtree text
+   LAYOUT laptop: title across the top, phone strip full width beneath; phone: title, strip scrolls sideways, button */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#14161a,#f3f3f1);--mute:light-dark(#555a63,#a9adb5);--coral:#ff4d2e;--coralInk:#ffffff;--soft:light-dark(#fff1ed,#2a1a16);--mint:#00b37e;--line:light-dark(#e6e2df,#2c2e33);--card:light-dark(#ffffff,#1a1b1f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:16px max(5vw,16px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.logo span{color:var(--coral)}
+nav ul{display:flex;flex-wrap:wrap;gap:4px 20px;list-style:none;margin:0;padding:0}
+nav ul a{text-decoration:none;color:var(--mute);font-weight:600}
+nav ul a:hover,nav ul a:focus-visible{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--coral);color:var(--coralInk);font-weight:800;text-decoration:none;border:0;font-size:16px;cursor:pointer}
+.btn:hover{filter:brightness(1.06)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:16ch}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+.lede{font-size:18px;color:var(--mute);max-width:60ch;margin:16px 0 24px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.hero{background:var(--coral)}
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:28px 2px 8px}
+.phone{flex:0 0 clamp(180px,18vw,220px);scroll-snap-align:start;aspect-ratio:9/18.5;border-radius:30px;background:#0d0e10;padding:9px;box-shadow:0 18px 0 -8px rgba(0,0,0,.18)}
+.screen{position:relative;height:100%;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,var(--g1),var(--g2))}
+.screen svg{position:absolute;inset:0;width:100%;height:100%}
+.hook{position:absolute;left:10px;right:10px;top:16%;background:#fff;color:#14161a;font-weight:800;font-size:14px;line-height:1.2;padding:8px 10px;border-radius:8px;text-align:center}
+.cap{position:absolute;left:10px;right:10px;bottom:16%;color:#fff;font-weight:800;font-size:13px;text-align:center;paint-order:stroke;-webkit-text-stroke:3px #000}
+.tag{position:absolute;right:8px;top:8px;font-size:10px;color:#fff;background:rgba(0,0,0,.4);padding:2px 6px;border-radius:4px}
+.hid{position:absolute;left:10px;bottom:6%;font-size:11px;color:#fff;opacity:.85}
+.stripNote{color:#fff;font-size:13px;margin:10px 0 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
+.step{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--card)}
+.step b{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--coral);font-weight:800;margin-bottom:10px}
+.step p{margin:0;color:var(--mute)}
+.hooks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px}
+.hooklist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.hooklist li{border-bottom:1px solid var(--line)}
+.hooklist button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 4px;cursor:pointer;font-weight:600}
+.hooklist button[aria-pressed=true]{color:var(--coral)}
+.hooklist button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.read{background:var(--soft);border-radius:20px;padding:28px;position:sticky;top:20px;align-self:start}
+.read q{display:block;font-size:clamp(20px,2.2vw,26px);line-height:1.3;font-weight:600;quotes:none}
+.read .meta{margin-top:14px;font-size:13px;color:var(--mute)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
+.plan{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;padding:26px;background:var(--card)}
+.plan.main{border:2px solid var(--coral)}
+.price{font-size:44px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;margin:6px 0}
+.price small{font-size:16px;color:var(--mute);font-weight:600}
+.plan ul{list-style:none;padding:0;margin:8px 0 22px;flex:1}
+.plan li{padding:6px 0 6px 26px;position:relative}
+.plan li::before{content:"";position:absolute;left:2px;top:12px;width:12px;height:7px;border-left:3px solid var(--mint);border-bottom:3px solid var(--mint);transform:rotate(-45deg)}
+.plan .btn{width:100%}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:700;font-size:17px;min-height:28px}
+details p{color:var(--mute);margin:10px 0 0;max-width:70ch}
+.end{background:var(--coral);color:#fff;text-align:left}
+.end .wrap{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.end h2{margin:0;max-width:22ch}
+.end .btn{background:#fff;color:#14161a}
+footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;display:none;max-width:calc(100% - 32px)}
+@media(max-width:860px){.top,.hooks{grid-template-columns:minmax(0,1fr)}.steps,.plans{grid-template-columns:minmax(0,1fr)}.read{position:static}}
+@media(prefers-reduced-motion:no-preference){.phone{transition:transform .25s}.phone:hover{transform:translateY(-6px)}}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="logo" href="#top">Hook<span>Reel</span></a>
+  <ul><li><a href="#how">How it works</a></li><li><a href="#hooks">The 10 hooks</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li></ul>
+</nav>
+
+<header class="band" id="top" style="padding-bottom:24px">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>One product. Ten faceless videos. Ten different hooks.</h1>
+      </div>
+      <div>
+        <p class="lede" style="margin-top:0">Upload 3–8 product photos and two sentences about what the product does. HookReel returns ten vertical videos with voiceover and captions, each opening a different way, so you can post them all and keep the hook that sells.</p>
+        <div class="ctas">
+        <a class="btn checkout" href="#pricing" data-plan="trial">Try 3 videos free</a>
+        <a class="btn ghost" href="#hooks">See the hooks</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<section class="band hero" aria-label="Sample videos" style="padding-top:8px">
+  <div class="wrap">
+    <div class="strip" id="strip" aria-label="Five sample videos for the same product"></div>
+    <p class="stripNote">Sample product “ZipCharge”, shown for illustration.</p>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>From photos to ten videos in three steps</h2>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>Upload photos</h3><p>3–8 JPG or PNG shots from the product page or your own phone. Nothing else to film.</p></div>
+      <div class="step"><b>2</b><h3>Describe it once</h3><p>Name, the problem it solves, what it does, who it is for, price. Scripts only use what you type, so nothing makes claims the product can't back.</p></div>
+      <div class="step"><b>3</b><h3>Download ten videos</h3><p>9:16, captions burned in, natural voiceover, light background music, and an “AI-generated” label in the corner.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="hooks" style="background:var(--soft)">
+  <div class="wrap hooks">
+    <div>
+      <h2>The ten openings every batch gets</h2>
+      <p class="lede" style="margin-top:0">Most viewers decide in the first two seconds. Testing hooks is how affiliates find a winner. Pick one to read the full script.</p>
+      <ul class="hooklist" id="hooklist"></ul>
+    </div>
+    <div class="read" aria-live="polite"><q id="script"></q><div class="meta" id="meta"></div></div>
+  </div>
+</section>
+
+<section class="band" id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <div class="plans">
+      <div class="plan"><h3>Trial</h3><div class="price">$0</div><ul><li>3 videos, one product</li><li>All voices</li><li>No card needed</li></ul><a class="btn ghost checkout" href="#" data-plan="trial">Start free</a></div>
+      <div class="plan main"><h3>Creator</h3><div class="price">$19<small> / month</small></div><ul><li>10 products a month (100 videos)</li><li>All 10 hooks per product</li><li>Cancel any time</li></ul><a class="btn checkout" href="#" data-plan="creator">Get Creator</a></div>
+      <div class="plan"><h3>Pro</h3><div class="price">$49<small> / month</small></div><ul><li>50 products a month (500 videos)</li><li>Priority rendering</li><li>Cancel any time</li></ul><a class="btn ghost checkout" href="#" data-plan="pro">Get Pro</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq" style="padding-top:0">
+  <div class="wrap" style="max-width:820px;margin-left:0">
+    <h2>Questions</h2>
+    <details><summary>Do I need to show my face or record my voice?</summary><p>No. The video is your product photos with motion, captions and a synthetic voiceover.</p></details>
+    <details><summary>Are the videos labelled as AI?</summary><p>Yes. Every video has a small “AI-generated video” label. TikTok asks creators to label realistic AI content, and EU rules on AI-generated media apply from August 2026. Also switch on TikTok's AI-generated content setting when you post.</p></details>
+    <details><summary>Will the scripts invent features?</summary><p>No. Every script is built only from the problem, benefit, audience and price you enter. None of them speak as a buyer who used the product, so you are not posting a fake review.</p></details>
+    <details><summary>Can I use it for Etsy, Amazon or my own shop?</summary><p>Yes. Change the call to action, and the videos work for Reels, Shorts and any shop.</p></details>
+    <details><summary>Can I get a refund?</summary><p>Yes. Ask within 14 days of any charge and we refund it in full. Cancel any time and you won't be charged again. See the <a href="refunds.html">refund policy</a>.</p></details>
+    <details><summary>What if a video fails?</summary><p>Failed videos don't count toward your monthly limit. Write to us and we will re-run the batch.</p></details>
+  </div>
+</section>
+
+<section class="band end">
+  <div class="wrap"><h2>Post ten hooks this week instead of one.</h2><a class="btn checkout" href="#" data-plan="trial">Try 3 videos free</a></div>
+</section>
+
+<footer><span>© 2026 HookReel</span><span><a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · Contact: hello@tryhookreel.com</span></footer>
+<div id="toast" role="status"></div>
+
+<script>
+{
+  // Stripe Payment Links (live). Trial stays empty until the app runs at app.tryhookreel.com.
+  const CHECKOUT = {trial: "", creator: "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00", pro: "https://buy.stripe.com/28E4gAa7U4Tk7FtdC46kg01"};
+  const P = {name: "ZipCharge", problem: "your phone dies before lunch", benefit: "it charges two devices at once", audience: "commuters", price: "$19.99"};
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const H = [
+    ["problem", "Problem first", `If ${P.problem}, stop scrolling. This is ${P.name}. ${cap(P.benefit)}. It was made for ${P.audience}.`],
+    ["seen_it", "You've seen it", `You've probably seen ${P.name} all over your feed. Here's what it actually does: ${P.benefit}.`],
+    ["gift", "Gift angle", `Struggling to find a gift for ${P.audience}? Look at ${P.name}. ${cap(P.benefit)}. Simple, useful, and easy to wrap.`],
+    ["price", "Price reveal", `Guess how much this costs. This is ${P.name}, and ${P.benefit}. It's only ${P.price}.`],
+    ["pov", "POV", `POV: you're done with the fact that ${P.problem}. Enter ${P.name}. ${cap(P.benefit)}.`],
+    ["three_reasons", "Three reasons", `Three reasons ${P.audience} love ${P.name}. One: ${P.benefit}. Two: it fixes the moment when ${P.problem}. Three: it's easy to start using.`],
+    ["dont_buy", "Don't buy unless", `Don't buy ${P.name} unless you're tired of the fact that ${P.problem}. Because ${P.benefit}.`],
+    ["stop_doing", "Stop doing this", `Stop putting up with it when ${P.problem}. ${P.name} exists, and ${P.benefit}.`],
+    ["question", "Nobody talks about", `Why does nobody talk about ${P.name}? ${cap(P.benefit)}. If you're one of the ${P.audience} who know that ${P.problem}, this one's for you.`],
+    ["list", "Didn't know you needed", `Things ${P.audience} didn't know they needed: ${P.name}. ${cap(P.benefit)}. No more days when ${P.problem}.`],
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const hookLine = {problem: `If ${P.problem}…`, seen_it: "You've seen this everywhere", price: "Guess how much this costs", pov: "POV: no more dead phone", dont_buy: `Don't buy ${P.name} unless…`};
+  const grads = [["#ff8a5c","#ff4d2e"],["#3ec6a8","#0b7a66"],["#7d8bff","#3a3fb8"],["#ffd166","#f08a24"],["#ff7aa8","#c2185b"]];
+  // Sample product drawn in SVG: a power bank with two cables.
+  const prod = `<svg viewBox="0 0 90 185" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <ellipse cx="45" cy="142" rx="26" ry="5" fill="rgba(0,0,0,.25)"/>
+    <rect x="28" y="72" width="34" height="68" rx="8" fill="#f4f4f2"/><rect x="28" y="72" width="11" height="68" rx="6" fill="#d9d9d4"/>
+    <rect x="35" y="82" width="20" height="5" rx="2.5" fill="#00b37e"/><circle cx="45" cy="128" r="3" fill="#bdbdb6"/>
+    <path d="M38 72 C 36 60, 24 62, 22 50" stroke="#14161a" stroke-width="2.5" fill="none"/><path d="M52 72 C 54 58, 68 62, 70 48" stroke="#14161a" stroke-width="2.5" fill="none"/></svg>`;
+  document.getElementById("strip").innerHTML = Object.keys(hookLine).map((k, i) =>
+    `<div class="phone"><div class="screen" style="--g1:${grads[i][0]};--g2:${grads[i][1]}">${prod}
+      <span class="tag">AI-generated video</span><div class="hook">${esc(hookLine[k])}</div>
+      <div class="cap">${esc(P.name)}</div><span class="hid">hook: ${esc(k)}</span></div></div>`).join("");
+
+  const list = document.getElementById("hooklist"), out = document.getElementById("script"), meta = document.getElementById("meta");
+  list.innerHTML = H.map(([id, label], i) => `<li><button type="button" id="h-${id}" data-i="${i}" aria-pressed="false"><span>${esc(label)}</span><span aria-hidden="true">${i + 1}/10</span></button></li>`).join("");
+  const pick = i => {
+    list.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
+    out.textContent = H[i][2] + " Tap the cart below to check it out.";
+    meta.textContent = `Hook “${H[i][1]}” · sample product ZipCharge · about ${Math.round(out.textContent.split(/\s+/).length / 2.5)} seconds of voiceover`;
+  };
+  list.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
+  pick(0);
+
+  const toast = document.getElementById("toast");
+  document.querySelectorAll(".checkout").forEach(a => a.addEventListener("click", e => {
+    const url = CHECKOUT[a.dataset.plan];
+    if (url) { a.href = url; return; }
+    if (a.getAttribute("href") === "#pricing") return;
+    e.preventDefault();
+    toast.textContent = "Free trial opens soon. Email hello@tryhookreel.com for a trial code.";
+    toast.style.display = "block";
+    setTimeout(() => toast.style.display = "none", 3200);
+  }));
+}
+</script>
+</body>
+</html>
