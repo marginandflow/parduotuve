@@ -142,7 +142,7 @@ footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   <div class="wrap">
     <h2>Pricing</h2>
     <div class="plans">
-      <div class="plan"><h3>Trial</h3><div class="price">$0</div><ul><li>3 videos, one product</li><li>All voices</li><li>No card needed</li></ul><a class="btn ghost checkout" href="#" data-plan="trial">Start free</a></div>
+      <div class="plan"><h3>Trial</h3><div class="price">$0</div><ul><li>3 videos, one product</li><li>All voices</li><li>No card needed</li><li>Sent to your inbox within 24 hours</li></ul><a class="btn ghost checkout" href="#" data-plan="trial">Start free</a></div>
       <div class="plan main"><h3>Creator</h3><div class="price">$19<small> / month</small></div><ul><li>10 products a month (100 videos)</li><li>All 10 hooks per product</li><li>Cancel any time</li></ul><a class="btn checkout" href="#" data-plan="creator">Get Creator</a></div>
       <div class="plan"><h3>Pro</h3><div class="price">$49<small> / month</small></div><ul><li>50 products a month (500 videos)</li><li>Priority rendering</li><li>Cancel any time</li></ul><a class="btn ghost checkout" href="#" data-plan="pro">Get Pro</a></div>
     </div>
@@ -170,8 +170,10 @@ footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <script>
 {
-  // Stripe Payment Links (live). Trial stays empty until the app runs at app.tryhookreel.com.
-  const CHECKOUT = {trial: "", creator: "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00", pro: "https://buy.stripe.com/28E4gAa7U4Tk7FtdC46kg01"};
+  // Stripe Payment Links (live). Trial is done by hand over email until the app runs at app.tryhookreel.com.
+  const TRIAL_MAIL = "mailto:hello@tryhookreel.com?subject=" + encodeURIComponent("Free trial: 3 videos") + "&body=" + encodeURIComponent(
+    "Product name:\nWhat problem does it solve:\nMain benefit:\nWho is it for:\nPrice (optional):\nVoice (female US / male US / female UK):\n\nAttach 3-8 product photos (JPG or PNG). We reply with 3 videos within 24 hours.");
+  const CHECKOUT = {trial: TRIAL_MAIL, creator: "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00", pro: "https://buy.stripe.com/28E4gAa7U4Tk7FtdC46kg01"};
   const P = {name: "ZipCharge", problem: "your phone dies before lunch", benefit: "it charges two devices at once", audience: "commuters", price: "$19.99"};
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const H = [
