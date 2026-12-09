@@ -46,7 +46,13 @@ def test_disclosure_burned_in(tmp_path):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=540x960:d=1",
                     "-f", "lavfi", "-i", "anullsrc", "-shortest", str(src)], check=True)
     render.add_disclosure(str(src), str(dst))
-    assert dst.stat().st_size > 0
+    frame = tmp_path / "f.png"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(dst), "-frames:v", "1", str(frame)], check=True)
+    from PIL import Image
+    with Image.open(frame) as im:
+        assert im.size == (540, 960)
+        assert im.getpixel((540 - 40, 40))[1] > 60  # label's white text/box sits in the top-right of a pure red frame
+    assert not list(tmp_path.glob("*.label.png"))
 
 
 def test_bad_access_code_rejected(monkeypatch, tmp_path):

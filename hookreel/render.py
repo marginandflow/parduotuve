@@ -6,6 +6,7 @@ import time
 from urllib.parse import urljoin
 
 import requests
+from PIL import Image, ImageDraw, ImageFont
 
 MPT_URL = os.environ.get("MPT_URL", "http://127.0.0.1:8080")
 _FONTS = (
@@ -78,14 +79,37 @@ def download(url: str, dest: str) -> str:
     return dest
 
 
+def _label_png(dest: str, video_width: int) -> str:
+    """Draw the label with Pillow: Homebrew's ffmpeg ships without the drawtext filter."""
+    size = max(14, video_width // 27)  # 40 px on a 1080-wide video
+    try:
+        font = ImageFont.truetype(FONT, size)
+    except OSError:
+        font = ImageFont.load_default(size=size)
+    l, t, r, b = font.getbbox(DISCLOSURE)
+    pad = size // 3
+    im = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, 90))
+    ImageDraw.Draw(im).text((pad - l, pad - t), DISCLOSURE, font=font, fill=(255, 255, 255, 220))
+    im.save(dest)
+    return dest
+
+
 def add_disclosure(src: str, dest: str) -> str:
     """Burn a visible AI label in: TikTok and the EU AI Act (Art. 50) expect one on synthetic media."""
-    draw = (
-        f"drawtext=fontfile='{FONT}':text='{DISCLOSURE}':fontcolor=white@0.85:fontsize=h/48:"
-        "box=1:boxcolor=black@0.35:boxborderw=8:x=w-tw-24:y=24"
-    )
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", draw, "-c:a", "copy", dest],
-        check=True,
-    )
+    width = int(subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", src],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip())
+    label = _label_png(dest + ".label.png", width)
+    try:
+        graph = "[0][1]overlay=W-w-24:24"
+        r = subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", label,
+             "-filter_complex", graph, "-c:a", "copy", dest],
+            capture_output=True, text=True,
+        )
+    finally:
+        os.remove(label)
+    if r.returncode:
+        raise RuntimeError(f"adding the AI label failed: {(r.stderr.strip().splitlines() or ['ffmpeg error'])[-1]}")
     return dest
