@@ -53,7 +53,8 @@ background:radial-gradient(900px 500px at 85% -10%,rgba(200,255,46,.10),transpar
 a{{color:inherit}}.wrap{{max-width:720px;margin:0 auto;padding:0 20px}}
 header{{display:flex;justify-content:space-between;align-items:center;padding:22px 0}}
 .logo{{font-weight:700;letter-spacing:-.02em;text-decoration:none;font-size:18px;display:flex;gap:8px;align-items:center}}
-.logo i{{width:22px;height:22px;border-radius:7px;background:var(--accent);display:inline-block;box-shadow:0 0 24px rgba(200,255,46,.5)}}
+.logo i{{width:22px;height:22px;border-radius:7px;background:var(--accent);display:inline-block;box-shadow:0 0 24px rgba(200,255,46,.5);position:relative}}
+.logo i:after{{content:"";position:absolute;left:8px;top:6px;border-left:8px solid var(--ink);border-top:5px solid transparent;border-bottom:5px solid transparent}}
 .badge{{font-size:13px;color:var(--mute);border:1px solid var(--line2);border-radius:99px;padding:6px 12px}}
 .badge b{{color:var(--accent);font-weight:600}}
 h1{{font-size:clamp(34px,6vw,52px);line-height:1.02;letter-spacing:-.035em;margin:28px 0 12px;font-weight:600}}
