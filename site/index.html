@@ -101,6 +101,14 @@ h2{font-size:clamp(38px,5.2vw,64px);line-height:1;letter-spacing:-.045em;margin:
 .progress{position:absolute;left:-60px;top:50%;transform:translateY(-50%);width:3px;height:160px;background:var(--line);border-radius:3px;overflow:hidden}
 .sphone[data-step="4"] .progress{opacity:0}
 .progress i{display:block;width:100%;height:25%;background:var(--ink);transition:height .4s}
+/* gallery */
+.gallery{display:flex;gap:22px;overflow-x:auto;padding:50px max(24px,calc(50vw - 566px)) 30px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.gallery::-webkit-scrollbar{display:none}
+.gallery figure{margin:0;flex:none;scroll-snap-align:center}
+.gallery .phone{position:relative;width:240px;padding:8px;border-radius:38px;box-shadow:0 30px 60px rgba(13,13,16,.18)}
+.gallery .phone .scr{border-radius:30px}
+.gallery figure:nth-child(even){margin-top:40px}
+.gallery figcaption{margin-top:16px;font-size:14px;color:var(--mute);text-align:center}.gallery figcaption b{display:block;color:var(--ink);font-size:16px}
 /* hooks */
 .hooks{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;margin-top:54px;align-items:start}
 .hooklist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -148,7 +156,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <body>
 <nav id="nav" aria-label="Main"><div class="wrap">
   <a class="logo" href="#top"><i></i>HookReel</a>
-  <ul><li><a href="#how">How it works</a></li><li><a href="#hooks">The 10 hooks</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li></ul>
+  <ul><li><a href="#how">How it works</a></li><li><a href="#examples">Examples</a></li><li><a href="#hooks">The 10 hooks</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li></ul>
   <div class="navcta"><a class="btn ghost sm" href="https://app.tryhookreel.com">Log in</a><a class="btn sm" href="https://app.tryhookreel.com">Start free</a></div>
 </div></nav>
 
@@ -163,9 +171,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="trust reveal d2"><span>No card for the trial</span><span>Ready in minutes</span><span>Cancel any time</span></div>
     </div>
     <div class="stage" aria-label="A sample video made with HookReel, with two other openings behind it">
-      <div class="phone hp2" data-depth="-40"><div class="scr"><img src="media/cut.jpg" alt=""><div class="ovl">If your phone dies before lunch…</div></div></div>
-      <div class="phone hp3" data-depth="-40"><div class="scr"><img src="media/cut.jpg" alt=""><div class="ovl">Don't buy this unless…</div></div></div>
-      <div class="phone hp1" data-depth="30"><div class="notch"></div><div class="scr"><video src="media/sample.mp4" poster="media/sample.jpg" autoplay muted loop playsinline aria-label="Sample HookReel video"></video></div></div>
+      <div class="phone hp2" data-depth="-40"><div class="scr"><img src="media/ad-serum.jpg" alt=""></div></div>
+      <div class="phone hp3" data-depth="-40"><div class="scr"><img src="media/ad-headphones.jpg" alt=""></div></div>
+      <div class="phone hp1" data-depth="30"><div class="notch"></div><div class="scr"><video src="media/ad-candle.mp4" poster="media/ad-candle.jpg" autoplay muted loop playsinline aria-label="Sample HookReel video for a candle"></video></div></div>
       <div class="chip c1"><span class="dot"></span><span>Hook <b>04 · Price reveal</b></span></div>
       <div class="chip c2"><span>Batch ready</span><em>10 / 10</em></div>
     </div>
@@ -183,16 +191,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <div class="step" data-step="1"><div class="n">01</div><h3>Upload your photos</h3><p>3–8 shots from your product page or your phone. No filming, no face, no voice of your own.</p></div>
         <div class="step" data-step="2"><div class="n">02</div><h3>Your product, cut out clean</h3><p>HookReel lifts the product off its background and places it on a studio backdrop with light and shadow.</p></div>
         <div class="step" data-step="3"><div class="n">03</div><h3>Voice, captions, motion</h3><p>A natural voice reads the script. Captions light up word by word, the hook title lands in the first second, and the cuts keep moving.</p></div>
-        <div class="step" data-step="4"><div class="n">04</div><h3>Ten openings, one upload</h3><p>Problem-first, price reveal, POV, “don’t buy unless” and six more. Post them all and keep the one that sells.</p></div>
+        <div class="step" data-step="4"><div class="n">04</div><h3>Any product, ten openings</h3><p>Skincare, candles, headphones, kitchenware. Every product gets problem-first, price reveal, POV, gift angle and six more. Post them all and keep the one that sells.</p></div>
       </div>
       <div class="sticky">
         <div class="sphone" id="sphone" data-step="1">
           <div class="progress" aria-hidden="true"><i id="prog"></i></div>
           <div class="fan" aria-hidden="true">
-            <div class="phone f3"><div class="scr"><img src="media/cut.jpg" alt=""><div class="ovl">POV: no more dead phone</div></div></div>
-            <div class="phone f4"><div class="scr"><img src="media/cut.jpg" alt=""><div class="ovl">3 reasons commuters love it</div></div></div>
-            <div class="phone f1"><div class="scr"><img src="media/cut.jpg" alt=""><div class="ovl">If your phone dies before lunch…</div></div></div>
-            <div class="phone f2"><div class="scr"><img src="media/cut.jpg" alt=""><div class="ovl">Don't buy this unless…</div></div></div>
+            <div class="phone f3"><div class="scr"><img src="media/ad-mugs.jpg" alt=""></div></div>
+            <div class="phone f4"><div class="scr"><img src="media/ad-bottle.jpg" alt=""></div></div>
+            <div class="phone f1"><div class="scr"><img src="media/ad-serum.jpg" alt=""></div></div>
+            <div class="phone f2"><div class="scr"><img src="media/ad-headphones.jpg" alt=""></div></div>
           </div>
           <div class="phone"><div class="notch"></div><div class="scr">
             <img class="layer l1" src="media/raw.jpg" alt="A plain product photo, as uploaded">
@@ -204,6 +212,22 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="examples" style="padding-top:20px">
+  <div class="wrap">
+    <span class="eyebrow">Made with HookReel</span>
+    <h2 class="reveal">Any product. <span class="serif mark">Any niche.</span></h2>
+    <p class="sub reveal">Six products, one photo each, six different hooks. Every one of these was made in under a minute, with no filming.</p>
+  </div>
+  <div class="gallery" id="gallery">
+    <figure><div class="phone"><div class="scr"><video data-src="media/ad-serum.mp4" poster="media/ad-serum.jpg" muted loop playsinline></video></div></div><figcaption><b>Skincare</b>POV hook</figcaption></figure>
+    <figure><div class="phone"><div class="scr"><video data-src="media/ad-candle.mp4" poster="media/ad-candle.jpg" muted loop playsinline></video></div></div><figcaption><b>Home &amp; candles</b>Price reveal</figcaption></figure>
+    <figure><div class="phone"><div class="scr"><video data-src="media/ad-headphones.mp4" poster="media/ad-headphones.jpg" muted loop playsinline></video></div></div><figcaption><b>Tech</b>“Nobody talks about”</figcaption></figure>
+    <figure><div class="phone"><div class="scr"><video data-src="media/ad-mugs.mp4" poster="media/ad-mugs.jpg" muted loop playsinline></video></div></div><figcaption><b>Kitchen &amp; gifts</b>Gift angle</figcaption></figure>
+    <figure><div class="phone"><div class="scr"><video data-src="media/ad-bottle.mp4" poster="media/ad-bottle.jpg" muted loop playsinline></video></div></div><figcaption><b>Outdoor</b>Problem first</figcaption></figure>
+    <figure><div class="phone"><div class="scr"><video data-src="media/ad-lotion.mp4" poster="media/ad-lotion.jpg" muted loop playsinline></video></div></div><figcaption><b>Body care</b>“You've seen it”</figcaption></figure>
   </div>
 </section>
 
@@ -309,6 +333,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   }), {rootMargin: "-45% 0px -45% 0px"});
   steps.forEach(s => so.observe(s));
   steps[0].classList.add("on");
+
+  // Gallery: load and play each example only while it is on screen.
+  const go = new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting && !calm) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+  }), {threshold: .4});
+  document.querySelectorAll("#gallery video").forEach(v => go.observe(v));
 
   // Nav border once scrolled, and a gentle parallax on the hero phones.
   const nav = document.getElementById("nav"), deep = [...document.querySelectorAll("[data-depth]")];
