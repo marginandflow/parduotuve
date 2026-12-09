@@ -205,3 +205,12 @@ def test_caption_chunks_break_on_punctuation():
     words = [(i, i + 0.5, w) for i, w in enumerate("Stop scrolling This is ZipCharge and it charges".split())]
     groups = engine.chunks(words, "Stop scrolling. This is ZipCharge, and it charges.")
     assert [[w[2] for w in g] for g in groups] == [["Stop", "scrolling"], ["This", "is", "ZipCharge"], ["and", "it", "charges"]]
+
+
+def test_admin_stats_needs_bearer_token(client, monkeypatch):
+    monkeypatch.setattr(client.mod, "ADMIN_TOKEN", "tok")
+    assert client.get("/admin/stats").status_code == 404
+    assert client.get("/admin/stats", headers={"Authorization": "Bearer bad"}).status_code == 404
+    client.post("/start", data={"email": "a@b.co"})
+    r = client.get("/admin/stats", headers={"Authorization": "Bearer tok"}).json()
+    assert r == {"accounts": {"free": 1}, "stripe_key": False}

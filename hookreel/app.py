@@ -360,6 +360,14 @@ def admin(t: str = ""):
 <button class="btn" type="submit">Save key</button></form>""")
 
 
+@app.get("/admin/stats")
+def admin_stats(request: Request):
+    """Same numbers as /admin as JSON, token in an Authorization: Bearer header (for monitoring)."""
+    if not _admin_ok(request.headers.get("authorization", "").removeprefix("Bearer ")):
+        raise HTTPException(404)
+    return {"accounts": store.stats(), "stripe_key": bool(stripe.key)}
+
+
 @app.post("/admin")
 def admin_save(t: str = Form(...), key: str = Form(...)):
     if not _admin_ok(t):
