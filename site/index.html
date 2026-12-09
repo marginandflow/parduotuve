@@ -155,6 +155,7 @@ footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <details><summary>Are the videos labelled as AI?</summary><p>Yes. Every video has a small “AI-generated video” label. TikTok asks creators to label realistic AI content, and EU rules on AI-generated media apply from August 2026. Also switch on TikTok's AI-generated content setting when you post.</p></details>
     <details><summary>Will the scripts invent features?</summary><p>No. Every script is built only from the problem, benefit, audience and price you enter. None of them speak as a buyer who used the product, so you are not posting a fake review.</p></details>
     <details><summary>Can I use it for Etsy, Amazon or my own shop?</summary><p>Yes. Change the call to action, and the videos work for Reels, Shorts and any shop.</p></details>
+    <details><summary>Can I get a refund?</summary><p>Yes. Ask within 14 days of any charge and we refund it in full. Cancel any time and you won't be charged again. See the <a href="refunds.html">refund policy</a>.</p></details>
     <details><summary>What if a video fails?</summary><p>Failed videos don't count toward your monthly limit. Write to us and we will re-run the batch.</p></details>
   </div>
 </section>
@@ -163,13 +164,13 @@ footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   <div class="wrap"><h2>Post ten hooks this week instead of one.</h2><a class="btn checkout" href="#" data-plan="trial">Try 3 videos free</a></div>
 </section>
 
-<footer><span>© 2026 HookReel</span><span>Contact: hello@tryhookreel.com</span></footer>
+<footer><span>© 2026 HookReel</span><span><a href="terms.html">Terms</a> · <a href="refunds.html">Refunds</a> · Contact: hello@tryhookreel.com</span></footer>
 <div id="toast" role="status"></div>
 
 <script>
 {
-  // Set these to Stripe Payment Links (or the app URL for the trial) before launch.
-  const CHECKOUT = {trial: "", creator: "", pro: ""};
+  // Stripe Payment Links (live). Trial stays empty until the app runs at app.tryhookreel.com.
+  const CHECKOUT = {trial: "", creator: "https://buy.stripe.com/14A28s6VIgC29NB1Tm6kg00", pro: "https://buy.stripe.com/28E4gAa7U4Tk7FtdC46kg01"};
   const P = {name: "ZipCharge", problem: "your phone dies before lunch", benefit: "it charges two devices at once", audience: "commuters", price: "$19.99"};
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const H = [
@@ -214,7 +215,7 @@ footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     if (url) { a.href = url; return; }
     if (a.getAttribute("href") === "#pricing") return;
     e.preventDefault();
-    toast.textContent = "Checkout is not connected yet. This page is a preview.";
+    toast.textContent = "Free trial opens soon. Email hello@tryhookreel.com for a trial code.";
     toast.style.display = "block";
     setTimeout(() => toast.style.display = "none", 3200);
   }));
