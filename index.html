@@ -140,7 +140,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <h1>One product.<br><span class="serif">Ten hooks.</span><br>Zero filming.</h1>
       <p class="lede">Upload 3–8 product photos and two sentences. HookReel returns ten vertical videos with voiceover and captions, each opening a different way. Post them all, keep the hook that sells.</p>
       <div class="ctas"><a class="btn" href="https://app.tryhookreel.com">Get 3 free videos →</a><a class="btn ghost" href="#hooks">See the 10 hooks</a></div>
-      <div class="trust"><span>No card for the trial</span><span>AI label built in</span><span>Cancel any time</span></div>
+      <div class="trust"><span>No card for the trial</span><span>No watermark on paid plans</span><span>Cancel any time</span></div>
     </div>
     <div class="stage" id="stage" aria-label="Three sample videos for the same product, each with a different opening line"></div>
   </div>
@@ -157,7 +157,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="card reveal"><div class="step">02</div><h3>Describe it once</h3><p>The problem it solves, what it does, who it is for, the price. Scripts use only what you type, so no video claims what the product can’t back.</p></div>
       <div class="card reveal"><div class="num">10<span class="serif">×</span></div><h3>Openings per product</h3><p>Problem-first, price reveal, POV, “don’t buy unless” and six more.</p></div>
       <div class="card reveal"><div class="num">9:16</div><h3>Ready to post</h3><p>Captions burned in, natural voiceover, light music. TikTok, Reels, Shorts.</p></div>
-      <div class="card reveal"><div class="num">0 <span class="serif">fakes</span></div><h3>No fake reviews</h3><p>No script speaks as a buyer, and every video carries an “AI-generated” label.</p></div>
+      <div class="card reveal"><div class="num">0 <span class="serif">fakes</span></div><h3>No fake reviews</h3><p>No script speaks as a buyer, and every file is tagged as AI-made in its metadata.</p></div>
     </div>
   </div>
 </section>
@@ -194,7 +194,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <div class="faq">
       <details><summary>Do I need to show my face or record my voice?</summary><p>No. The video is your product photos with motion, captions and a synthetic voiceover.</p></details>
       <details><summary>What does the free plan include?</summary><p>One product and three videos, each with a different hook, made in your browser in minutes. Free videos carry a HookReel watermark. Paid plans remove it and give you all ten hooks.</p></details>
-      <details><summary>Are the videos labelled as AI?</summary><p>Yes. Every video has a small “AI-generated video” label. TikTok asks creators to label realistic AI content, and EU rules on AI-generated media apply from August 2026. Also switch on TikTok’s AI-generated content setting when you post.</p></details>
+      <details><summary>Is there an “AI-generated” label on the video?</summary><p>On paid plans it is your choice: tick the box to show a small label on screen, or leave it off. Every file is tagged as AI-made in its metadata either way, as EU rules on AI-generated media expect. When you post, switch on TikTok’s AI-generated content setting.</p></details>
       <details><summary>Will the scripts invent features?</summary><p>No. Every script is built only from the problem, benefit, audience and price you enter. None of them speak as a buyer who used the product, so you are not posting a fake review.</p></details>
       <details><summary>Can I use it for Etsy, Amazon or my own shop?</summary><p>Yes. The videos work for Reels, Shorts and any shop.</p></details>
       <details><summary>Can I get a refund?</summary><p>Yes. Ask within 14 days of any charge and we refund it in full. Cancel any time and you won’t be charged again. See the <a href="refunds.html">refund policy</a>.</p></details>
@@ -247,7 +247,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   ];
   const stage = document.getElementById("stage");
   stage.innerHTML = phones.map(([c, g, hook, capt]) => `<div class="phone ${c}"><div class="scr" style="--g:${g}">${prod}
-    <span class="ai">AI-generated video</span><div class="hk">${esc(hook)}</div>
+    <div class="hk">${esc(hook)}</div>
     <div class="cap">${capt.split(" ").map(w => `<span>${esc(w)}</span>`).join(" ")}</div>
     <div class="side" aria-hidden="true"><i></i><i></i><i></i></div><div class="bar"><i></i></div></div></div>`).join("")
     + `<div class="chip c1"><span class="dot"></span><span>Hook <b>04 · Price reveal</b></span></div>
