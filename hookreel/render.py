@@ -1,0 +1,85 @@
+"""Render hook scripts into videos through a running MoneyPrinterTurbo API."""
+
+import os
+import subprocess
+import time
+from urllib.parse import urljoin
+
+import requests
+
+MPT_URL = os.environ.get("MPT_URL", "http://127.0.0.1:8080")
+FONT = os.environ.get("HOOKREEL_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+DISCLOSURE = "AI-generated video"
+
+
+def _api(path: str) -> str:
+    return urljoin(MPT_URL.rstrip("/") + "/", "api/v1/" + path)
+
+
+def upload_image(path: str) -> str:
+    with open(path, "rb") as f:
+        r = requests.post(_api("video_materials"), files={"file": (os.path.basename(path), f)}, timeout=120)
+    r.raise_for_status()
+    return r.json()["data"]["file"]
+
+
+def video_payload(script: str, product_name: str, materials: list[str], voice: str) -> dict:
+    return {
+        "video_subject": product_name,
+        "video_script": script,
+        "video_terms": [product_name],
+        "video_aspect": "9:16",
+        "video_source": "local",
+        "video_materials": [{"provider": "local", "url": m, "duration": 0} for m in materials],
+        "image_motion": "zoom",
+        "video_clip_duration": 3,
+        "video_count": 1,
+        "voice_name": voice,
+        "bgm_type": "random",
+        "bgm_volume": 0.15,
+        "subtitle_enabled": True,
+        "subtitle_position": "two_thirds_bottom",
+        "font_size": 64,
+    }
+
+
+def start_video(payload: dict) -> str:
+    r = requests.post(_api("videos"), json=payload, timeout=60)
+    r.raise_for_status()
+    return r.json()["data"]["task_id"]
+
+
+def wait_video(task_id: str, timeout_s: int = 900) -> str:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        r = requests.get(_api(f"tasks/{task_id}"), timeout=30)
+        r.raise_for_status()
+        data = r.json()["data"]
+        if data.get("state") == -1:
+            raise RuntimeError(f"MoneyPrinterTurbo task {task_id} failed: {data.get('error_key') or data}")
+        if data.get("state") == 1 and data.get("videos"):
+            return urljoin(MPT_URL.rstrip("/") + "/", data["videos"][0])
+        time.sleep(3)
+    raise TimeoutError(f"MoneyPrinterTurbo task {task_id} did not finish in {timeout_s}s")
+
+
+def download(url: str, dest: str) -> str:
+    with requests.get(url, stream=True, timeout=300) as r:
+        r.raise_for_status()
+        with open(dest, "wb") as f:
+            for chunk in r.iter_content(1 << 20):
+                f.write(chunk)
+    return dest
+
+
+def add_disclosure(src: str, dest: str) -> str:
+    """Burn a visible AI label in: TikTok and the EU AI Act (Art. 50) expect one on synthetic media."""
+    draw = (
+        f"drawtext=fontfile='{FONT}':text='{DISCLOSURE}':fontcolor=white@0.85:fontsize=h/48:"
+        "box=1:boxcolor=black@0.35:boxborderw=8:x=w-tw-24:y=24"
+    )
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-vf", draw, "-c:a", "copy", dest],
+        check=True,
+    )
+    return dest
