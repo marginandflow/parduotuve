@@ -92,7 +92,7 @@ footer{{color:var(--mute);font-size:13px;padding:40px 0;display:flex;gap:18px;fl
 SIGNUP = """<h1>Ten hooks.<br><em>One upload.</em></h1>
 <p class="lede">Start free: 3 videos for one product, no card. Free videos carry a HookReel watermark; paid plans remove it.</p>
 {msg}<form class="card" method="post" action="/start">
-<label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email" placeholder="you@store.com">
+<label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
 <button class="btn wide" type="submit">Get 3 free videos</button>
 <p><small>By continuing you accept the <a href="https://tryhookreel.com/terms.html">terms</a>.
 Already paid? Open the login link from your account page, or write to hello@tryhookreel.com.</small></p></form>"""
