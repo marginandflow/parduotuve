@@ -90,8 +90,8 @@ def test_jobs_need_an_account(client):
 def test_free_plan_is_one_watermarked_product_of_three_videos(client):
     client.post("/start", data={"email": "a@b.co"})
     assert client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False).status_code == 303
-    _, _, scripts, *_, watermark = client.started[0]
-    assert len(scripts) == 3 and watermark is True
+    _, _, scripts, *_, label, watermark = client.started[0]
+    assert len(scripts) == 3 and watermark is True and label is True
     r = client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False)
     assert "No%20products%20left" in r.headers["location"] and len(client.started) == 1
     # same email cannot open a second free account
@@ -110,8 +110,10 @@ def test_paid_session_unlocks_ten_clean_videos(client, monkeypatch):
     u = client.mod.store.get(token)
     assert u["plan"] == "creator" and client.mod.store.remaining(u) == 10
     client.post("/jobs", data=_form(), files=_jpegs())
-    _, _, scripts, *_, watermark = client.started[0]
-    assert len(scripts) == 9 and watermark is False  # 10 hooks minus the price hook (no price given)
+    client.post("/jobs", data={**_form(), "ai_label": "1"}, files=_jpegs())
+    _, _, scripts, *_, label, watermark = client.started[0]
+    assert len(scripts) == 9 and watermark is False and label is False  # paid: visible label is opt-in
+    assert client.started[1][-2] is True  # 10 hooks minus the price hook (no price given)
 
 
 def test_mislabelled_webp_becomes_real_jpeg(client):
@@ -144,3 +146,18 @@ def test_watermark_burned_in(tmp_path):
         row = [im.getpixel((x, 480)) for x in range(0, 540, 4)]
         assert any(px[1] > 100 for px in row)  # white watermark text across the middle of a red frame
     assert not list(tmp_path.glob("*.png"))[1:]  # only the extracted frame is left
+
+
+def test_no_visible_label_still_tagged_as_ai(tmp_path):
+    src, dst = tmp_path / "in.mp4", tmp_path / "out.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=540x960:d=1",
+                    "-f", "lavfi", "-i", "anullsrc", "-shortest", str(src)], check=True)
+    render.add_disclosure(str(src), str(dst), label=False)
+    tags = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags", "-of", "json", str(dst)],
+                          capture_output=True, text=True, check=True).stdout
+    assert "AI-generated" in tags
+    frame = tmp_path / "f.png"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(dst), "-frames:v", "1", str(frame)], check=True)
+    from PIL import Image
+    with Image.open(frame) as im:
+        assert im.getpixel((540 - 40, 40))[1] < 40  # no label box in the corner

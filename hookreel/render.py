@@ -17,6 +17,7 @@ _FONTS = (
 FONT = os.environ.get("HOOKREEL_FONT") or next((f for f in _FONTS if os.path.exists(f)), _FONTS[0])
 DISCLOSURE = "AI-generated video"
 WATERMARK = "Made free with tryhookreel.com"
+AI_TAG = "AI-generated video (synthetic voice) made with HookReel, tryhookreel.com"
 
 
 def _api(path: str) -> str:
@@ -94,23 +95,28 @@ def _label_png(dest: str, text: str, size: int, alpha: int) -> str:
     return dest
 
 
-def add_disclosure(src: str, dest: str, watermark: bool = False) -> str:
-    """Burn a visible AI label in: TikTok and the EU AI Act (Art. 50) expect one on synthetic media.
-    Free-plan videos also get a large watermark across the middle."""
+def add_disclosure(src: str, dest: str, watermark: bool = False, label: bool = True) -> str:
+    """Tag the file as AI-made in its metadata (EU AI Act Art. 50(2) asks for machine-readable marking),
+    optionally burn in a visible "AI-generated video" label, and on the free plan a large watermark."""
     width = int(subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", src],
         capture_output=True, text=True, check=True,
     ).stdout.strip())
-    pngs = [_label_png(dest + ".label.png", DISCLOSURE, max(14, width // 27), 220)]  # 40 px on 1080 wide
-    graph = "[0][1]overlay=W-w-24:24"
+    pngs, steps = [], []
+    if label:
+        pngs.append(_label_png(dest + ".label.png", DISCLOSURE, max(14, width // 27), 220))  # 40 px on 1080 wide
+        steps.append("overlay=W-w-24:24")
     if watermark:
         pngs.append(_label_png(dest + ".mark.png", WATERMARK, max(20, width // 13), 150))
-        graph += "[v];[v][2]overlay=(W-w)/2:(H-h)/2"
+        steps.append("overlay=(W-w)/2:(H-h)/2")
+    graph = ";".join(f"[{'0' if i == 0 else f'v{i}'}][{i + 1}]{st}" + (f"[v{i + 1}]" if i + 1 < len(steps) else "")
+                     for i, st in enumerate(steps))
+    video = ["-filter_complex", graph] if steps else ["-c:v", "copy"]
     try:
         inputs = [a for p in pngs for a in ("-i", p)]
         r = subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, *inputs,
-             "-filter_complex", graph, "-c:a", "copy", dest],
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, *inputs, *video, "-c:a", "copy",
+             "-metadata", f"comment={AI_TAG}", "-metadata", f"description={AI_TAG}", dest],
             capture_output=True, text=True,
         )
     finally:

@@ -65,6 +65,8 @@ label{{display:block;margin:16px 0 6px;font-weight:500;font-size:14px}}label sma
 input,select{{width:100%;padding:13px 14px;font:inherit;color:var(--text);background:#0c0c0f;border:1px solid var(--line2);border-radius:12px;outline:none;transition:border-color .2s}}
 input:focus,select:focus{{border-color:var(--accent)}}input[type=file]{{padding:11px}}
 input::file-selector-button{{font:inherit;font-weight:600;color:var(--text);background:#222228;border:1px solid var(--line2);border-radius:8px;padding:6px 12px;margin-right:12px;cursor:pointer}}
+.check{{display:flex;gap:12px;align-items:flex-start;margin-top:18px;font-weight:500;cursor:pointer}}
+.check input{{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}}
 .row{{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}@media(max-width:560px){{.row{{grid-template-columns:1fr}}}}
 .btn{{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding:14px 22px;font:inherit;font-weight:600;
 background:var(--accent);color:var(--ink);border:0;border-radius:12px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s}}
@@ -106,7 +108,12 @@ FORM = """<form class="card" method="post" action="/jobs" enctype="multipart/for
 <label for="voice">Voice</label><select id="voice" name="voice">{voices}</select>
 <label for="images">Product photos <small>(3–8 JPG, PNG or WebP, up to {mb} MB each)</small></label>
 <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
-<button class="btn wide" type="submit">Make my videos</button></form>"""
+{label}<button class="btn wide" type="submit">Make my videos</button></form>"""
+
+
+LABEL_OPTION = """<label class="check"><input type="checkbox" name="ai_label" value="1">
+<span>Show an “AI-generated video” label on the video <small>(the file is always tagged as AI-made in its metadata;
+if you leave this off, turn on TikTok’s AI-generated content setting when you post)</small></span></label>"""
 
 
 def _page(title: str, body: str, user=None, head: str = "") -> HTMLResponse:
@@ -152,7 +159,8 @@ def index(request: Request, msg: str = ""):
     body = '<h1>Make <em>scroll-stopping</em> videos.</h1>' + note
     if store.remaining(user):
         mark = " Free videos carry a watermark." if free else ""
-        body += FORM.format(voices=voices, mb=MAX_MB, videos=VIDEOS[user["plan"]], mark=mark)
+        label = "" if free else LABEL_OPTION
+        body += FORM.format(voices=voices, mb=MAX_MB, videos=VIDEOS[user["plan"]], mark=mark, label=label)
     else:
         body += ('<div class="card ok"><h2>You have used this month’s products.</h2><p class="muted">'
                  + ("Upgrade for 10 hooks per product and no watermark." if free else
@@ -230,7 +238,7 @@ def check_payment(request: Request):
 @app.post("/jobs")
 async def create_job(
     request: Request, name: str = Form(...), problem: str = Form(...), benefit: str = Form(...),
-    audience: str = Form(""), price: str = Form(""), voice: str = Form(...),
+    audience: str = Form(""), price: str = Form(""), voice: str = Form(...), ai_label: str = Form(""),
     images: list[UploadFile] = File(...),
 ):
     user = _user(request)
@@ -258,8 +266,9 @@ async def create_job(
     scripts = make_scripts(product, limit=VIDEOS[user["plan"]])
     job_id = secrets.token_urlsafe(12)
     JOBS[job_id] = {"status": "queued", "videos": [], "error": "", "total": len(scripts), "name": name}
+    free = user["plan"] == "free"
     threading.Thread(target=_run, args=(job_id, user["token"], scripts, paths, voice, name,
-                                        user["plan"] == "free"), daemon=True).start()
+                                        free or bool(ai_label), free), daemon=True).start()
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
@@ -272,7 +281,7 @@ def _to_jpeg(data: bytes, dest: Path) -> None:
 
 
 def _run(job_id: str, token: str, scripts: list[dict], image_paths: list[str], voice: str, name: str,
-         watermark: bool) -> None:
+         label: bool, watermark: bool) -> None:
     job = JOBS[job_id]
     out = OUT / "jobs" / job_id
     out.mkdir(parents=True, exist_ok=True)
@@ -284,7 +293,7 @@ def _run(job_id: str, token: str, scripts: list[dict], image_paths: list[str], v
                 payload = render.video_payload(item["script"], name, materials, voice)
                 url = render.wait_video(render.start_video(payload))
                 raw = render.download(url, str(out / f"{item['hook']}.raw.mp4"))
-                render.add_disclosure(raw, str(out / f"{item['hook']}.mp4"), watermark=watermark)
+                render.add_disclosure(raw, str(out / f"{item['hook']}.mp4"), watermark=watermark, label=label)
                 os.remove(raw)
                 job["videos"].append(item["hook"])
         job["status"] = "done"
@@ -313,8 +322,8 @@ def job_page(request: Request, job_id: str):
     body = (f'<h1>{html.escape(job["name"])}</h1><div class="card"><b>{state}</b>'
             f'<div class="bar"><i style="width:{100 * done // max(total, 1)}%"></i></div>'
             f'<small>{done}/{total} videos ready. This page refreshes itself.</small>{vids and f"<div class=vids>{vids}</div>"}</div>'
-            f'{err}<p><small>Each video carries an “AI-generated video” label. Keep it, and turn on TikTok’s '
-            f'AI-generated content setting when you post.</small></p><a class="btn ghost" href="/">New product</a>')
+            f'{err}<p><small>Each file is tagged as AI-made in its metadata. When you post, turn on TikTok’s '
+            f'AI-generated content setting.</small></p><a class="btn ghost" href="/">New product</a>')
     return _page(job["name"], body, _user(request), head)
 
 
