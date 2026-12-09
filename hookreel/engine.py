@@ -55,25 +55,65 @@ def cutout(photo: Image.Image) -> Image.Image | None:
     return cut.crop(box)
 
 
-def product_card(photo: Image.Image, cut: Image.Image, title: str = "", sub: str = "") -> Image.Image:
-    """Product on a blurred, darkened copy of its own photo, with a soft shadow and glow."""
+# Soft studio backdrops (wall, table) for products whose own colour is too neutral to tint from.
+BACKDROPS = [((236, 228, 216), (214, 200, 182)), ((222, 231, 222), (196, 208, 194)),
+             ((238, 225, 224), (216, 196, 192)), ((222, 230, 238), (194, 206, 218))]
+
+
+def _backdrop(cut: Image.Image, seed: int) -> tuple[tuple, tuple]:
+    """Wall and table colours: a pale tint of the product's own hue, or a stock pastel for neutral products."""
+    import colorsys
+    small = cut.resize((48, 48))
+    px = [p[:3] for p in small.getdata() if p[3] > 200]
+    if px:
+        r, g, b = (sum(c[i] for c in px) / len(px) / 255 for i in range(3))
+        h, sat, _ = colorsys.rgb_to_hsv(r, g, b)
+        if sat > 0.2:
+            wall = colorsys.hsv_to_rgb(h, 0.16, 0.93)
+            table = colorsys.hsv_to_rgb(h, 0.2, 0.8)
+            return tuple(int(c * 255) for c in wall), tuple(int(c * 255) for c in table)
+    return BACKDROPS[seed % len(BACKDROPS)]
+
+
+def product_card(photo: Image.Image, cut: Image.Image, title: str = "", sub: str = "", seed: int = 0) -> Image.Image:
+    """Product standing on a table in a bright studio: window light on the wall, contact and cast shadows."""
+    import numpy as np
     cw, ch = int(W * ZOOM), int(H * ZOOM)
-    bg = _cover(photo.convert("RGB"), cw, ch).filter(ImageFilter.GaussianBlur(48))
-    bg = Image.blend(bg, Image.new("RGB", bg.size, (8, 8, 12)), 0.55)
-    grad = Image.linear_gradient("L").resize((cw, ch)).point(lambda v: int(v * 0.55))
-    bg.paste((0, 0, 0), mask=grad)  # darker towards the bottom, where captions sit
-    scale = min(cw * 0.66 / cut.width, ch * 0.36 / cut.height)
+    wall, table = _backdrop(cut, seed)
+    horizon = int(ch * 0.6)
+    bg = Image.new("RGB", (cw, ch), wall)
+    bg.paste(Image.new("RGB", (cw, ch - horizon), table), (0, horizon))
+    bg = bg.filter(ImageFilter.GaussianBlur(10))  # soft table edge
+    # window light: a warm glow behind the product and two soft diagonal beams across the wall
+    light = Image.new("L", (cw, ch), 0)
+    d = ImageDraw.Draw(light)
+    d.ellipse((cw * 0.05, ch * 0.12, cw * 0.95, ch * 0.72), fill=120)
+    for i in range(2):
+        x0 = cw * (0.15 + 0.32 * i)
+        d.polygon([(x0, 0), (x0 + cw * 0.16, 0), (x0 + cw * 0.5, horizon), (x0 + cw * 0.34, horizon)], fill=70)
+    bg.paste((255, 250, 240), mask=light.filter(ImageFilter.GaussianBlur(90)))
+    # darker corners and floor front, so the eye goes to the product
+    vig = Image.radial_gradient("L").resize((cw, ch)).point(lambda v: int(max(0, v - 120) * 0.35))
+    bg.paste((40, 34, 30), mask=vig)
+    scale = min(cw * 0.62 / cut.width, ch * 0.34 / cut.height)
     prod = cut.resize((max(1, int(cut.width * scale)), max(1, int(cut.height * scale))), Image.LANCZOS)
-    x, y = (cw - prod.width) // 2, int(ch * 0.47 - prod.height / 2)  # frame centre sits a bit above the captions
-    glow = Image.new("L", bg.size, 0)
-    glow.paste(prod.getchannel("A"), (x, y))
-    glow = glow.filter(ImageFilter.GaussianBlur(70)).point(lambda a: int(a * 0.35))
-    bg.paste((255, 255, 255), mask=glow)
-    shadow = Image.new("L", bg.size, 0)
-    shadow.paste(prod.getchannel("A"), (x + 18, y + 40))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(30)).point(lambda a: int(a * 0.6))
-    bg.paste((0, 0, 0), mask=shadow)
+    alpha = prod.getchannel("A")
+    x, y = (cw - prod.width) // 2, horizon + int(ch * 0.05) - prod.height  # base rests on the table
+    # cast shadow: the silhouette flattened and leaned back from a light at front left
+    cast = alpha.resize((prod.width, max(1, prod.height // 4)))
+    cast = cast.transform(cast.size, Image.AFFINE, (1, 0.9, -cast.height * 0.9, 0, 1, 0), Image.BILINEAR, fillcolor=0)
+    sh = Image.new("L", (cw, ch), 0)
+    sh.paste(cast, (x + int(prod.width * 0.08), y + prod.height - cast.height))
+    sh = sh.filter(ImageFilter.GaussianBlur(26)).point(lambda a: int(a * 0.35))
+    bg.paste((30, 24, 20), mask=sh)
+    contact = Image.new("L", (cw, ch), 0)
+    ImageDraw.Draw(contact).ellipse((x + prod.width * 0.08, y + prod.height - 22, x + prod.width * 0.92, y + prod.height + 22), fill=170)
+    bg.paste((25, 20, 18), mask=contact.filter(ImageFilter.GaussianBlur(16)))
     bg.paste(prod, (x, y), prod)
+    # fine grain, so it reads as a photo rather than a flat render
+    arr = np.asarray(bg).astype(np.int16)
+    arr += np.random.default_rng(seed).normal(0, 3.5, arr.shape[:2])[..., None].astype(np.int16)
+    bg = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
     if title:
         d = ImageDraw.Draw(bg)
         size = 150
@@ -81,11 +121,11 @@ def product_card(photo: Image.Image, cut: Image.Image, title: str = "", sub: str
         while size > 60 and d.textlength(title.upper(), font=font) > cw * 0.8:
             size -= 6
             font = ImageFont.truetype(str(FONT_FILE), size)
-        ty = y + prod.height + 70
-        d.text((cw / 2, ty), title.upper(), font=font, fill="white", anchor="ma", stroke_width=4, stroke_fill="black")
+        ty = y + prod.height + 90
+        d.text((cw / 2, ty), title.upper(), font=font, fill="white", anchor="ma", stroke_width=5, stroke_fill="black")
         if sub:
             f2 = ImageFont.truetype(str(FONT_FILE), 84)
-            d.text((cw / 2, ty + size + 30), sub.upper(), font=f2, fill=ACCENT, anchor="ma", stroke_width=3, stroke_fill="black")
+            d.text((cw / 2, ty + size + 30), sub.upper(), font=f2, fill=ACCENT, anchor="ma", stroke_width=4, stroke_fill="black")
     return bg
 
 
@@ -104,9 +144,9 @@ def build_cards(photos: list[Path], out: Path, name: str, price: str) -> dict:
             cut = cutout(im)
             full.append(_save(photo_card(im), out / f"photo{i}.jpg"))
             if cut is not None:
-                product.append(_save(product_card(im, cut), out / f"card{i}.jpg"))
+                product.append(_save(product_card(im, cut, seed=i + len(name)), out / f"card{i}.jpg"))
                 if end is None:
-                    end = _save(product_card(im, cut, name, price), out / "end.jpg")
+                    end = _save(product_card(im, cut, name, price, seed=i + len(name)), out / "end.jpg")
     return {"product": product, "photo": full, "end": end or full[0]}
 
 
