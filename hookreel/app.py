@@ -45,42 +45,42 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
-:root{{--bg:#08080a;--panel:#111114;--panel2:#17171b;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);
---text:#f4f4f5;--mute:#9b9ba4;--accent:#c8ff2e;--ink:#0b0b0d;--bad:#ff6b6b;--r:18px}}
+:root{{--bg:#f7f6f2;--panel:#fff;--line:rgba(13,13,16,.09);--line2:rgba(13,13,16,.16);
+--text:#17171c;--mute:#5d5d68;--accent:#c8ff2e;--ink:#0d0d10;--bad:#c62828;--r:20px;--shadow:0 1px 2px rgba(13,13,16,.04),0 12px 40px rgba(13,13,16,.07)}}
 *{{box-sizing:border-box}}html{{background:var(--bg)}}
 body{{margin:0;color:var(--text);font:16px/1.55 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
-background:radial-gradient(900px 500px at 85% -10%,rgba(200,255,46,.10),transparent 60%),radial-gradient(700px 500px at -10% 10%,rgba(120,90,255,.10),transparent 60%),var(--bg);min-height:100vh}}
+background:radial-gradient(700px 420px at 90% -10%,rgba(200,255,46,.35),transparent 65%),var(--bg);min-height:100vh}}
 a{{color:inherit}}.wrap{{max-width:720px;margin:0 auto;padding:0 20px}}
 header{{display:flex;justify-content:space-between;align-items:center;padding:22px 0}}
-.logo{{font-weight:700;letter-spacing:-.02em;text-decoration:none;font-size:18px;display:flex;gap:8px;align-items:center}}
-.logo i{{width:22px;height:22px;border-radius:7px;background:var(--accent);display:inline-block;box-shadow:0 0 24px rgba(200,255,46,.5);position:relative}}
-.logo i:after{{content:"";position:absolute;left:8px;top:6px;border-left:8px solid var(--ink);border-top:5px solid transparent;border-bottom:5px solid transparent}}
-.badge{{font-size:13px;color:var(--mute);border:1px solid var(--line2);border-radius:99px;padding:6px 12px}}
-.badge b{{color:var(--accent);font-weight:600}}
-h1{{font-size:clamp(34px,6vw,52px);line-height:1.02;letter-spacing:-.035em;margin:28px 0 12px;font-weight:600}}
-h1 em,h2 em{{font-family:"Instrument Serif",serif;font-weight:400;color:var(--accent)}}
-h2{{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}}
+.logo{{font-weight:700;letter-spacing:-.02em;text-decoration:none;font-size:18px;display:flex;gap:8px;align-items:center;color:var(--ink)}}
+.logo i{{width:24px;height:24px;border-radius:8px;background:var(--ink);display:inline-block;position:relative}}
+.logo i:after{{content:"";position:absolute;left:9px;top:7px;border-left:8px solid var(--accent);border-top:5px solid transparent;border-bottom:5px solid transparent}}
+.badge{{font-size:13px;color:var(--mute);background:#fff;box-shadow:var(--shadow);border-radius:99px;padding:6px 12px}}
+.badge b{{color:var(--ink);font-weight:600;background:var(--accent);border-radius:99px;padding:1px 7px}}
+h1{{font-size:clamp(34px,6vw,52px);line-height:1.02;letter-spacing:-.04em;margin:28px 0 12px;font-weight:600;color:var(--ink)}}
+h1 em,h2 em{{font-family:"Instrument Serif",serif;font-weight:400;background:linear-gradient(transparent 58%,var(--accent) 58%,var(--accent) 92%,transparent 92%);padding:0 .06em}}
+h2{{font-size:24px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600;color:var(--ink)}}
 .lede{{color:var(--mute);font-size:18px;margin:0 0 28px}}
-.card{{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:26px;margin:0 0 18px}}
+.card{{background:var(--panel);border-radius:var(--r);padding:26px;margin:0 0 18px;box-shadow:var(--shadow)}}
 label{{display:block;margin:16px 0 6px;font-weight:500;font-size:14px}}label small{{color:var(--mute);font-weight:400}}
-input,select{{width:100%;padding:13px 14px;font:inherit;color:var(--text);background:#0c0c0f;border:1px solid var(--line2);border-radius:12px;outline:none;transition:border-color .2s}}
-input:focus,select:focus{{border-color:var(--accent)}}input[type=file]{{padding:11px}}
-input::file-selector-button{{font:inherit;font-weight:600;color:var(--text);background:#222228;border:1px solid var(--line2);border-radius:8px;padding:6px 12px;margin-right:12px;cursor:pointer}}
+input,select{{width:100%;padding:13px 14px;font:inherit;color:var(--text);background:#fbfbf9;border:1px solid var(--line2);border-radius:12px;outline:none;transition:border-color .2s,box-shadow .2s}}
+input:focus,select:focus{{border-color:var(--ink);box-shadow:0 0 0 3px rgba(200,255,46,.6)}}input[type=file]{{padding:11px}}
+input::file-selector-button{{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 12px;margin-right:12px;cursor:pointer}}
 .check{{display:flex;gap:12px;align-items:flex-start;margin-top:18px;font-weight:500;cursor:pointer}}
-.check input{{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}}
+.check input{{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink);flex:none}}
 .row{{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}@media(max-width:560px){{.row{{grid-template-columns:1fr}}}}
 .btn{{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding:14px 22px;font:inherit;font-weight:600;
-background:var(--accent);color:var(--ink);border:0;border-radius:12px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s}}
-.btn:hover{{transform:translateY(-1px);box-shadow:0 10px 30px rgba(200,255,46,.25)}}.btn.ghost{{background:transparent;color:var(--text);border:1px solid var(--line2)}}
+background:var(--ink);color:#fff;border:0;border-radius:999px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s}}
+.btn:hover{{transform:translateY(-1px);box-shadow:0 12px 28px rgba(13,13,16,.18)}}.btn.ghost{{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}}
 .btn.wide{{width:100%}}.muted{{color:var(--mute)}}small{{color:var(--mute)}}
 .plans{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}@media(max-width:560px){{.plans{{grid-template-columns:1fr}}}}
-.plans .card{{margin:0}}.price{{font-size:34px;font-weight:600;letter-spacing:-.03em}}.price small{{font-size:14px}}
-.alert{{border-color:rgba(255,107,107,.4);color:#ffd2d2}}.ok{{border-color:rgba(200,255,46,.35)}}
-.bar{{height:6px;background:#1f1f24;border-radius:99px;overflow:hidden;margin:14px 0 6px}}.bar i{{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}}
+.plans .card{{margin:0}}.price{{font-size:34px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}}.price small{{font-size:14px}}
+.alert{{box-shadow:inset 0 0 0 1px rgba(198,40,40,.35),var(--shadow);color:var(--bad)}}.ok{{box-shadow:inset 0 0 0 2px var(--accent),var(--shadow)}}
+.bar{{height:6px;background:#ecebe6;border-radius:99px;overflow:hidden;margin:14px 0 6px}}.bar i{{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .4s}}
 .vids{{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}}
-.vids figure{{margin:0}}.vids video{{width:100%;aspect-ratio:9/16;border-radius:12px;background:#000;border:1px solid var(--line)}}
+.vids figure{{margin:0}}.vids video{{width:100%;aspect-ratio:9/16;border-radius:14px;background:#000;box-shadow:var(--shadow)}}
 .vids figcaption{{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}}
-code{{background:#0c0c0f;border:1px solid var(--line2);padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}}
+code{{background:#f1f0eb;border:1px solid var(--line);padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}}
 footer{{color:var(--mute);font-size:13px;padding:40px 0;display:flex;gap:18px;flex-wrap:wrap}}
 </style></head><body><div class="wrap">
 <header><a class="logo" href="/"><i></i>HookReel</a>{badge}</header>
