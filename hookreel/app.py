@@ -40,7 +40,7 @@ stripe = Stripe(OUT / "stripe.key")
 _render_lock = threading.Lock()  # MoneyPrinterTurbo is CPU-bound
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · HookReel</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="https://tryhookreel.com/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="https://tryhookreel.com/apple-touch-icon.png"><title>{title} · HookReel</title>
 <meta name="robots" content="noindex">{head}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
