@@ -28,7 +28,7 @@ It opens http://127.0.0.1:8000. The access code is `demo`. Ten videos take rough
 2. Start HookReel:
 
 ```bash
-pip install fastapi uvicorn python-multipart requests
+pip install fastapi uvicorn python-multipart requests pillow
 ```
 
 ```bash

@@ -24,7 +24,8 @@ def _api(path: str) -> str:
 def upload_image(path: str) -> str:
     with open(path, "rb") as f:
         r = requests.post(_api("video_materials"), files={"file": (os.path.basename(path), f)}, timeout=120)
-    r.raise_for_status()
+    if not r.ok:
+        raise RuntimeError(f"photo upload failed: {r.json().get('message', r.text) if r.headers.get('content-type', '').startswith('application/json') else r.text}")
     return r.json()["data"]["file"]
 
 

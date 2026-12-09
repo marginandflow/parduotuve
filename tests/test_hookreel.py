@@ -59,3 +59,36 @@ def test_bad_access_code_rejected(monkeypatch, tmp_path):
     form = {"code": "bad", "name": "n", "problem": "p", "benefit": "b", "voice": "en-US-AriaNeural-Female"}
     assert c.post("/jobs", data=form, files=files).status_code == 403
     assert c.get("/").status_code == 200
+
+
+def _form(code="good"):
+    return {"code": code, "name": "n", "problem": "p", "benefit": "b", "voice": "en-US-AriaNeural-Female"}
+
+
+def test_mislabelled_webp_becomes_real_jpeg(monkeypatch, tmp_path):
+    import io
+    from PIL import Image
+    from fastapi.testclient import TestClient
+    from hookreel import app as appmod
+
+    started = {}
+    monkeypatch.setattr(appmod, "CODES", {"good"})
+    monkeypatch.setattr(appmod, "_run", lambda job_id, product, paths, voice: started.setdefault("paths", paths))
+    buf = io.BytesIO()
+    Image.new("RGB", (4000, 3000), "red").save(buf, "WEBP")
+    files = [("images", (f"{i}.jpg", buf.getvalue(), "image/jpeg")) for i in range(3)]
+    r = TestClient(appmod.app).post("/jobs", data=_form(), files=files, follow_redirects=False)
+    assert r.status_code == 303
+    for p in started["paths"]:
+        with Image.open(p) as im:
+            assert im.format == "JPEG" and max(im.size) == 1920
+
+
+def test_non_image_rejected_with_message(monkeypatch):
+    from fastapi.testclient import TestClient
+    from hookreel import app as appmod
+
+    monkeypatch.setattr(appmod, "CODES", {"good"})
+    files = [("images", (f"{i}.jpg", b"not an image", "image/jpeg")) for i in range(3)]
+    r = TestClient(appmod.app).post("/jobs", data=_form(), files=files)
+    assert r.status_code == 400 and "HEIC" in r.json()["detail"]

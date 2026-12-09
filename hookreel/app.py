@@ -1,6 +1,7 @@
 """HookReel web app: product photos in, ten hook-variant TikTok videos out."""
 
 import html
+import io
 import os
 import secrets
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from PIL import Image, ImageOps
 
 from . import render
 from .scripts import Product, make_scripts
@@ -45,8 +47,8 @@ FORM = """<h1>HookReel</h1><p>Upload product photos. Get up to 10 faceless verti
 <label for="audience">Who it is for</label><input id="audience" name="audience" maxlength="60" placeholder="busy commuters">
 <label for="price">Price <small>(optional)</small></label><input id="price" name="price" maxlength="20" placeholder="$19.99">
 <label for="voice">Voice</label><select id="voice" name="voice">{voices}</select>
-<label for="images">Product photos <small>(3–8 JPG/PNG, max {mb} MB each)</small></label>
-<input id="images" name="images" type="file" accept="image/jpeg,image/png" multiple required>
+<label for="images">Product photos <small>(3–8 JPG, PNG or WebP, max {mb} MB each)</small></label>
+<input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
 <button type="submit">Make my videos</button></form>"""
 
 
@@ -75,19 +77,28 @@ async def create_job(
     tmp = Path(tempfile.mkdtemp(prefix="hookreel-"))
     paths = []
     for i, img in enumerate(images):
-        if img.content_type not in ("image/jpeg", "image/png"):
-            raise HTTPException(400, "Photos must be JPG or PNG")
         data = await img.read(MAX_MB * 1024 * 1024 + 1)
         if len(data) > MAX_MB * 1024 * 1024:
             raise HTTPException(400, f"Each photo must be under {MAX_MB} MB")
-        p = tmp / f"{i}.{'png' if img.content_type == 'image/png' else 'jpg'}"
-        p.write_bytes(data)
+        p = tmp / f"{i}.jpg"
+        try:
+            _to_jpeg(data, p)
+        except (OSError, ValueError, Image.DecompressionBombError):
+            raise HTTPException(400, f"{img.filename}: not a JPG, PNG or WebP photo (export iPhone HEIC photos as JPG)")
         paths.append(str(p))
     product = Product(name=name, problem=problem, benefit=benefit, audience=audience, price=price)
     job_id = secrets.token_urlsafe(12)
     JOBS[job_id] = {"status": "queued", "videos": [], "error": "", "total": len(make_scripts(product))}
     threading.Thread(target=_run, args=(job_id, product, paths, voice), daemon=True).start()
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
+
+
+def _to_jpeg(data: bytes, dest: Path) -> None:
+    """Re-encode as a real JPEG: browsers label files by name, and MoneyPrinterTurbo rejects content that doesn't match."""
+    with Image.open(io.BytesIO(data)) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")  # keep phone photos upright
+        im.thumbnail((1920, 1920))  # smaller frames render faster; 9:16 output is 1080x1920
+        im.save(dest, "JPEG", quality=92)
 
 
 def _run(job_id: str, product: Product, image_paths: list[str], voice: str) -> None:
