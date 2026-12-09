@@ -28,19 +28,6 @@ def test_no_first_person_testimonials():
         assert not re.search(r"\b(I|I'm|I've|my|me)\b", x["script"]), x
 
 
-MPT = os.environ.get("MPT_REPO", "/home/user/harry0703/moneyprinterturbo")
-
-
-@pytest.mark.skipif(not os.path.isdir(MPT), reason="MoneyPrinterTurbo checkout not present")
-def test_payload_validates_against_moneyprinterturbo_schema(monkeypatch):
-    monkeypatch.chdir(MPT)
-    sys.path.insert(0, MPT)
-    from app.models.schema import TaskVideoRequest
-
-    req = TaskVideoRequest(**render.video_payload("hello", "ZipCharge", ["a.jpg"], "en-US-AriaNeural-Female"))
-    assert req.video_source == "local" and req.video_materials[0].url == "a.jpg"
-
-
 def test_disclosure_burned_in(tmp_path):
     src, dst = tmp_path / "in.mp4", tmp_path / "out.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=540x960:d=1",
@@ -91,7 +78,7 @@ def test_jobs_need_an_account(client):
 def test_free_plan_is_one_watermarked_product_of_three_videos(client):
     client.post("/start", data={"email": "a@b.co"})
     assert client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False).status_code == 303
-    _, _, scripts, *_, label, watermark = client.started[0]
+    _, _, scripts, _, _, _, label, watermark, _ = client.started[0]
     assert len(scripts) == 3 and watermark is True and label is True
     r = client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False)
     assert "No%20products%20left" in r.headers["location"] and len(client.started) == 1
@@ -112,9 +99,9 @@ def test_paid_session_unlocks_ten_clean_videos(client, monkeypatch):
     assert u["plan"] == "creator" and client.mod.store.remaining(u) == 10
     client.post("/jobs", data=_form(), files=_jpegs())
     client.post("/jobs", data={**_form(), "ai_label": "1"}, files=_jpegs())
-    _, _, scripts, *_, label, watermark = client.started[0]
+    _, _, scripts, _, _, _, label, watermark, _ = client.started[0]
     assert len(scripts) == 9 and watermark is False and label is False  # paid: visible label is opt-in
-    assert client.started[1][-2] is True  # 10 hooks minus the price hook (no price given)
+    assert client.started[1][6] is True  # 10 hooks minus the price hook (no price given)
 
 
 def test_mislabelled_webp_becomes_real_jpeg(client):
@@ -182,3 +169,39 @@ def test_health_busy_while_rendering(client):
     client.post("/start", data={"email": "a@b.co"})
     client.post("/jobs", data=_form(), files=_jpegs())
     assert client.get("/health").json() == {"status": "busy"}
+
+
+def test_engine_renders_a_full_ad_offline(tmp_path, monkeypatch):
+    """Cut-out cards, shots, captions and audio mix, with the network voice swapped for a tone."""
+    from PIL import Image, ImageDraw
+    from hookreel import engine
+
+    photos = []
+    for i in range(3):
+        im = Image.new("RGB", (900, 1200), (150 + 30 * i, 120, 90))
+        ImageDraw.Draw(im).rounded_rectangle((330, 300, 570, 900), radius=50, fill="white")
+        photos.append(tmp_path / f"p{i}.jpg")
+        im.save(photos[-1])
+    monkeypatch.setattr(engine, "cutout", lambda im: im.convert("RGBA").crop((330, 300, 570, 900)))
+    cards = engine.build_cards(photos, tmp_path / "cards", "ZipCharge", "$19.99")
+    assert len(cards["product"]) == 3 and cards["end"].endswith("end.jpg")
+
+    def fake_speak(text, voice, mp3):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=6", str(mp3)], check=True)
+        words = text.split()
+        return [(0.1 + i * 0.4, 0.4 + i * 0.4, w.strip(".,")) for i, w in enumerate(words)]
+    monkeypatch.setattr(engine, "speak", fake_speak)
+    out = engine.render("Guess how much this costs. This is ZipCharge, and it charges fast.", "price",
+                        cards, "en-US-AriaNeural", tmp_path / "ad.mp4", seed=1)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height",
+                            "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True).stdout
+    assert "video,1080,1920" in probe and "audio" in probe
+    assert 6 < engine.duration(out) < 7.5
+    assert not (tmp_path / "ad.work").exists()
+
+
+def test_caption_chunks_break_on_punctuation():
+    from hookreel import engine
+    words = [(i, i + 0.5, w) for i, w in enumerate("Stop scrolling This is ZipCharge and it charges".split())]
+    groups = engine.chunks(words, "Stop scrolling. This is ZipCharge, and it charges.")
+    assert [[w[2] for w in g] for g in groups] == [["Stop", "scrolling"], ["This", "is", "ZipCharge"], ["and", "it", "charges"]]

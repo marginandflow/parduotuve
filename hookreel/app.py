@@ -14,7 +14,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from PIL import Image, ImageOps
 
-from . import render
+from . import engine, render
 from .accounts import EMAIL, VIDEOS, Store, Stripe, check_key, plan_of, refresh
 from .scripts import Product, make_scripts
 
@@ -269,7 +269,7 @@ async def create_job(
     JOBS[job_id] = {"status": "queued", "videos": [], "error": "", "total": len(scripts), "name": name}
     free = user["plan"] == "free"
     threading.Thread(target=_run, args=(job_id, user["token"], scripts, paths, voice, name,
-                                        free or bool(ai_label), free), daemon=True).start()
+                                        free or bool(ai_label), free, price), daemon=True).start()
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
@@ -282,20 +282,19 @@ def _to_jpeg(data: bytes, dest: Path) -> None:
 
 
 def _run(job_id: str, token: str, scripts: list[dict], image_paths: list[str], voice: str, name: str,
-         label: bool, watermark: bool) -> None:
+         label: bool, watermark: bool, price: str = "") -> None:
     job = JOBS[job_id]
     out = OUT / "jobs" / job_id
     out.mkdir(parents=True, exist_ok=True)
     try:
         with _render_lock:
             job["status"] = "rendering"
-            materials = [render.upload_image(p) for p in image_paths]
-            for item in scripts:
-                payload = render.video_payload(item["script"], name, materials, voice)
-                url = render.wait_video(render.start_video(payload))
-                raw = render.download(url, str(out / f"{item['hook']}.raw.mp4"))
-                render.add_disclosure(raw, str(out / f"{item['hook']}.mp4"), watermark=watermark, label=label)
-                os.remove(raw)
+            cards = engine.build_cards([Path(p) for p in image_paths], out / "cards", name, price)
+            for n, item in enumerate(scripts):
+                raw = out / f"{item['hook']}.raw.mp4"
+                engine.render(item["script"], item["hook"], cards, voice.rsplit("-", 1)[0], raw, seed=n)
+                render.add_disclosure(str(raw), str(out / f"{item['hook']}.mp4"), watermark=watermark, label=label)
+                raw.unlink()
                 job["videos"].append(item["hook"])
         job["status"] = "done"
     except Exception as exc:  # surfaced on the job page; finished videos stay downloadable
@@ -318,7 +317,7 @@ def job_page(request: Request, job_id: str):
     head = '<meta http-equiv="refresh" content="10">' if busy else ""
     done, total = len(job["videos"]), job["total"]
     err = f'<div class="card alert" role="alert">Error: {html.escape(job["error"])}</div>' if job["error"] else ""
-    state = {"queued": "Waiting for a free renderer…", "rendering": "Rendering — about 1–2 minutes per video.",
+    state = {"queued": "Waiting for a free renderer…", "rendering": "Rendering — about a minute per video.",
              "done": "All done.", "failed": "Stopped."}[job["status"]]
     body = (f'<h1>{html.escape(job["name"])}</h1><div class="card"><b>{state}</b>'
             f'<div class="bar"><i style="width:{100 * done // max(total, 1)}%"></i></div>'

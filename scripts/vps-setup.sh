@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Set up HookReel + MoneyPrinterTurbo on a fresh Ubuntu 24.04 VPS, served at https://app.tryhookreel.com.
+# Set up HookReel on a fresh Ubuntu 24.04 VPS, served at https://app.tryhookreel.com.
 # Run as root. Safe to run again: it updates the code and restarts the services.
 # Needs HOOKREEL_ADMIN_TOKEN on the first run; later runs keep /etc/hookreel.env.
 # A timer fetches main every 5 minutes and runs this script again when it changed.
@@ -14,14 +14,24 @@ apt-get install -y -q git python3-venv python3-pip ffmpeg fonts-dejavu-core cadd
 
 id hookreel >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/hookreel hookreel
 cd /opt/hookreel
-[ -d mpt ] || git clone --depth 1 https://github.com/harry0703/MoneyPrinterTurbo mpt
 [ -d app ] || git clone --depth 1 https://github.com/marginandflow/parduotuve app
 git config --system --add safe.directory /opt/hookreel/app
 git -C app fetch -q origin main && git -C app reset -q --hard origin/main
 [ -d venv ] || python3 -m venv venv
-venv/bin/pip install -q -r mpt/requirements.txt fastapi uvicorn python-multipart requests
-# The MoneyPrinterTurbo API has no password: keep it on localhost.
-[ -f mpt/config.toml ] || sed 's/^listen_host = "0.0.0.0"/listen_host = "127.0.0.1"/' mpt/config.example.toml > mpt/config.toml
+venv/bin/pip install -q fastapi uvicorn python-multipart requests pillow edge-tts "rembg[cpu]"
+# Background music: the royalty-free tracks MoneyPrinterTurbo ships (MIT repo), fetched once.
+if [ ! -d music ]; then
+  rm -rf /tmp/mpt-songs
+  git clone -q --depth 1 --filter=blob:none --sparse https://github.com/harry0703/MoneyPrinterTurbo /tmp/mpt-songs
+  git -C /tmp/mpt-songs sparse-checkout set resource/songs
+  mkdir -p music && cp /tmp/mpt-songs/resource/songs/*.mp3 music/ && rm -rf /tmp/mpt-songs
+fi
+# MoneyPrinterTurbo was the old renderer: stop it if an older setup left it running.
+if [ -f /etc/systemd/system/mpt.service ]; then
+  systemctl disable --now mpt || true
+  rm -f /etc/systemd/system/mpt.service
+  rm -rf mpt
+fi
 mkdir -p output
 chown -R hookreel:hookreel /opt/hookreel
 
@@ -31,28 +41,15 @@ if [ ! -f /etc/hookreel.env ]; then
   chmod 600 /etc/hookreel.env
 fi
 
-cat > /etc/systemd/system/mpt.service <<'EOF'
-[Unit]
-Description=MoneyPrinterTurbo API
-After=network-online.target
-[Service]
-User=hookreel
-WorkingDirectory=/opt/hookreel/mpt
-ExecStart=/opt/hookreel/venv/bin/python main.py
-Restart=always
-[Install]
-WantedBy=multi-user.target
-EOF
-
 cat > /etc/systemd/system/hookreel.service <<'EOF'
 [Unit]
 Description=HookReel web app
-After=mpt.service
+After=network-online.target
 [Service]
 User=hookreel
 WorkingDirectory=/opt/hookreel/app
 EnvironmentFile=/etc/hookreel.env
-Environment=HOOKREEL_OUT=/opt/hookreel/output MPT_URL=http://127.0.0.1:8080
+Environment=HOOKREEL_OUT=/opt/hookreel/output HOOKREEL_MUSIC=/opt/hookreel/music
 ExecStart=/opt/hookreel/venv/bin/uvicorn hookreel.app:app --host 127.0.0.1 --port 8000 --proxy-headers
 Restart=always
 [Install]
@@ -81,6 +78,8 @@ WantedBy=timers.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now mpt hookreel caddy hookreel-update.timer
-systemctl restart mpt hookreel caddy
+# Fetch the cut-out model now, not on a customer's first job.
+sudo -u hookreel HOME=/opt/hookreel venv/bin/python -c "from rembg import new_session; new_session('isnet-general-use')"
+systemctl enable --now hookreel caddy hookreel-update.timer
+systemctl restart hookreel caddy
 echo "HookReel set up for https://$DOMAIN"

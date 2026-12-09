@@ -5,9 +5,11 @@ For TikTok Shop affiliates and small sellers who want to test hooks without film
 
 - `hookreel/scripts.py`: ten hook templates. They only restate what the seller typed, and no template
   speaks as a buyer, so nothing becomes a fake review.
-- `hookreel/render.py`: drives a running [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo)
-  API (MIT) with the photos as local materials, then burns in an "AI-generated video" label.
-- `hookreel/app.py`: the web app (upload form, job page, downloads), gated by access codes.
+- `hookreel/engine.py`: the video engine. Cuts the product out of each photo (rembg), voices the script
+  with word timings (edge-tts), then one ffmpeg pass: cuts every ~1.7 s with zooms, a hook title,
+  word-by-word captions (libass, Anton font), music ducked under the voice. See `docs/ad-engine.md`.
+- `hookreel/render.py`: the optional "AI-generated video" label, the free-plan watermark, AI metadata.
+- `hookreel/app.py`: the web app (sign-up, upload form, job page, downloads, Stripe plans).
 - `site/index.html`: the sales page. Set `CHECKOUT` in its script to Stripe Payment Links.
 - `ads/ads.md`: ten launch ads and voiceover scripts.
 
@@ -19,23 +21,20 @@ Needs Python 3.11+ and ffmpeg (on a Mac: `brew install python@3.12 ffmpeg`).
 ./scripts/run-local.sh
 ```
 
-It opens http://127.0.0.1:8000. Sign up with any email. Ten videos take roughly 5–15 minutes on a laptop.
+It opens http://127.0.0.1:8000. Sign up with any email. A video takes well under a minute on a laptop.
+Put `.mp3` files in `.local/music` for background music.
 
 ## Run on a server
 
-1. Start MoneyPrinterTurbo's API (default `http://127.0.0.1:8080`). It needs outbound access to
-   `speech.platform.bing.com` for the free Edge voices. No LLM key is needed: HookReel sends finished scripts.
-2. Start HookReel:
+Needs ffmpeg with libass and outbound access to `speech.platform.bing.com` (Edge voices).
 
 ```bash
-pip install fastapi uvicorn python-multipart requests pillow
+pip install fastapi uvicorn python-multipart requests pillow edge-tts "rembg[cpu]"
 ```
 
 ```bash
-MPT_URL=http://127.0.0.1:8080 HOOKREEL_ADMIN_TOKEN=pick-a-long-secret uvicorn hookreel.app:app --port 8000
+HOOKREEL_ADMIN_TOKEN=pick-a-long-secret HOOKREEL_MUSIC=/path/to/mp3s uvicorn hookreel.app:app --port 8000
 ```
-
-`ffmpeg` and a TTF font (`HOOKREEL_FONT`, default DejaVu Sans Bold) must be installed.
 
 ## Test
 
@@ -45,7 +44,7 @@ python -m pytest -q tests
 
 ## Production (app.tryhookreel.com)
 
-`scripts/vps-setup.sh` sets up an Ubuntu 24.04 VPS: MoneyPrinterTurbo, HookReel and Caddy (HTTPS).
+`scripts/vps-setup.sh` sets up an Ubuntu 24.04 VPS: HookReel, its cut-out model, music and Caddy (HTTPS).
 A timer pulls `main` every 5 minutes and redeploys, so a push is a deploy.
 
 Plans: free = 1 product, 3 watermarked videos. Creator/Pro = 10/50 products a month, 10 clean videos each.
