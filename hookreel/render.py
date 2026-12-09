@@ -16,6 +16,7 @@ _FONTS = (
 )
 FONT = os.environ.get("HOOKREEL_FONT") or next((f for f in _FONTS if os.path.exists(f)), _FONTS[0])
 DISCLOSURE = "AI-generated video"
+WATERMARK = "Made free with tryhookreel.com"
 
 
 def _api(path: str) -> str:
@@ -79,37 +80,42 @@ def download(url: str, dest: str) -> str:
     return dest
 
 
-def _label_png(dest: str, video_width: int) -> str:
-    """Draw the label with Pillow: Homebrew's ffmpeg ships without the drawtext filter."""
-    size = max(14, video_width // 27)  # 40 px on a 1080-wide video
+def _label_png(dest: str, text: str, size: int, alpha: int) -> str:
+    """Draw a text box with Pillow: Homebrew's ffmpeg ships without the drawtext filter."""
     try:
         font = ImageFont.truetype(FONT, size)
     except OSError:
         font = ImageFont.load_default(size=size)
-    l, t, r, b = font.getbbox(DISCLOSURE)
+    l, t, r, b = font.getbbox(text)
     pad = size // 3
-    im = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, 90))
-    ImageDraw.Draw(im).text((pad - l, pad - t), DISCLOSURE, font=font, fill=(255, 255, 255, 220))
+    im = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, alpha // 2))
+    ImageDraw.Draw(im).text((pad - l, pad - t), text, font=font, fill=(255, 255, 255, alpha))
     im.save(dest)
     return dest
 
 
-def add_disclosure(src: str, dest: str) -> str:
-    """Burn a visible AI label in: TikTok and the EU AI Act (Art. 50) expect one on synthetic media."""
+def add_disclosure(src: str, dest: str, watermark: bool = False) -> str:
+    """Burn a visible AI label in: TikTok and the EU AI Act (Art. 50) expect one on synthetic media.
+    Free-plan videos also get a large watermark across the middle."""
     width = int(subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", src],
         capture_output=True, text=True, check=True,
     ).stdout.strip())
-    label = _label_png(dest + ".label.png", width)
+    pngs = [_label_png(dest + ".label.png", DISCLOSURE, max(14, width // 27), 220)]  # 40 px on 1080 wide
+    graph = "[0][1]overlay=W-w-24:24"
+    if watermark:
+        pngs.append(_label_png(dest + ".mark.png", WATERMARK, max(20, width // 13), 150))
+        graph += "[v];[v][2]overlay=(W-w)/2:(H-h)/2"
     try:
-        graph = "[0][1]overlay=W-w-24:24"
+        inputs = [a for p in pngs for a in ("-i", p)]
         r = subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-i", label,
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, *inputs,
              "-filter_complex", graph, "-c:a", "copy", dest],
             capture_output=True, text=True,
         )
     finally:
-        os.remove(label)
+        for p in pngs:
+            os.remove(p)
     if r.returncode:
         raise RuntimeError(f"adding the AI label failed: {(r.stderr.strip().splitlines() or ['ffmpeg error'])[-1]}")
     return dest

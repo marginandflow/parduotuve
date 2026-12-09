@@ -19,7 +19,7 @@ Needs Python 3.11+ and ffmpeg (on a Mac: `brew install python@3.12 ffmpeg`).
 ./scripts/run-local.sh
 ```
 
-It opens http://127.0.0.1:8000. The access code is `demo`. Ten videos take roughly 5–15 minutes on a laptop.
+It opens http://127.0.0.1:8000. Sign up with any email. Ten videos take roughly 5–15 minutes on a laptop.
 
 ## Run on a server
 
@@ -32,7 +32,7 @@ pip install fastapi uvicorn python-multipart requests pillow
 ```
 
 ```bash
-MPT_URL=http://127.0.0.1:8080 HOOKREEL_ACCESS_CODES=code1,code2 uvicorn hookreel.app:app --port 8000
+MPT_URL=http://127.0.0.1:8080 HOOKREEL_ADMIN_TOKEN=pick-a-long-secret uvicorn hookreel.app:app --port 8000
 ```
 
 `ffmpeg` and a TTF font (`HOOKREEL_FONT`, default DejaVu Sans Bold) must be installed.
@@ -42,6 +42,20 @@ MPT_URL=http://127.0.0.1:8080 HOOKREEL_ACCESS_CODES=code1,code2 uvicorn hookreel
 ```bash
 python -m pytest -q tests
 ```
+
+## Production (app.tryhookreel.com)
+
+`scripts/vps-setup.sh` sets up an Ubuntu 24.04 VPS: MoneyPrinterTurbo, HookReel and Caddy (HTTPS).
+A timer pulls `main` every 5 minutes and redeploys, so a push is a deploy.
+
+Plans: free = 1 product, 3 watermarked videos. Creator/Pro = 10/50 products a month, 10 clean videos each.
+Stripe decides the plan. Two one-time settings:
+
+1. Stripe: create a restricted key with **read** access to Checkout Sessions and Subscriptions.
+   Paste it at `https://app.tryhookreel.com/admin?t=<HOOKREEL_ADMIN_TOKEN>`.
+2. Stripe: in each Payment Link, set "After payment" to redirect to
+   `https://app.tryhookreel.com/activate?session_id={CHECKOUT_SESSION_ID}`.
+   Without it, customers press "Already paid? Check again" in the app.
 
 ## Before launch
 

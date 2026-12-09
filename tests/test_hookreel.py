@@ -55,46 +55,92 @@ def test_disclosure_burned_in(tmp_path):
     assert not list(tmp_path.glob("*.label.png"))
 
 
-def test_bad_access_code_rejected(monkeypatch, tmp_path):
+@pytest.fixture
+def client(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
     from hookreel import app as appmod
+    from hookreel.accounts import Store, Stripe
 
-    monkeypatch.setattr(appmod, "CODES", {"good"})
+    monkeypatch.setattr(appmod, "store", Store(tmp_path / "t.db"))
+    monkeypatch.setattr(appmod, "stripe", Stripe(tmp_path / "stripe.key"))
+    started = []
+    monkeypatch.setattr(appmod, "_run", lambda *a: started.append(a))
     c = TestClient(appmod.app)
-    files = [("images", (f"{i}.jpg", b"x", "image/jpeg")) for i in range(3)]
-    form = {"code": "bad", "name": "n", "problem": "p", "benefit": "b", "voice": "en-US-AriaNeural-Female"}
-    assert c.post("/jobs", data=form, files=files).status_code == 403
-    assert c.get("/").status_code == 200
+    c.mod, c.started = appmod, started
+    return c
 
 
-def _form(code="good"):
-    return {"code": code, "name": "n", "problem": "p", "benefit": "b", "voice": "en-US-AriaNeural-Female"}
+def _form():
+    return {"name": "n", "problem": "p", "benefit": "b", "voice": "en-US-AriaNeural-Female"}
 
 
-def test_mislabelled_webp_becomes_real_jpeg(monkeypatch, tmp_path):
+def _jpegs(n=3, fmt="JPEG", size=(40, 40)):
     import io
     from PIL import Image
-    from fastapi.testclient import TestClient
-    from hookreel import app as appmod
-
-    started = {}
-    monkeypatch.setattr(appmod, "CODES", {"good"})
-    monkeypatch.setattr(appmod, "_run", lambda job_id, product, paths, voice: started.setdefault("paths", paths))
     buf = io.BytesIO()
-    Image.new("RGB", (4000, 3000), "red").save(buf, "WEBP")
-    files = [("images", (f"{i}.jpg", buf.getvalue(), "image/jpeg")) for i in range(3)]
-    r = TestClient(appmod.app).post("/jobs", data=_form(), files=files, follow_redirects=False)
+    Image.new("RGB", size, "red").save(buf, fmt)
+    return [("images", (f"{i}.jpg", buf.getvalue(), "image/jpeg")) for i in range(n)]
+
+
+def test_jobs_need_an_account(client):
+    assert client.post("/jobs", data=_form(), files=_jpegs()).status_code == 403
+    assert "Get 3 free videos" in client.get("/").text
+
+
+def test_free_plan_is_one_watermarked_product_of_three_videos(client):
+    client.post("/start", data={"email": "a@b.co"})
+    assert client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False).status_code == 303
+    _, _, scripts, *_, watermark = client.started[0]
+    assert len(scripts) == 3 and watermark is True
+    r = client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False)
+    assert "No%20products%20left" in r.headers["location"] and len(client.started) == 1
+    # same email cannot open a second free account
+    client.cookies.clear()
+    assert "already" in client.post("/start", data={"email": "A@b.co"}).text
+
+
+def test_paid_session_unlocks_ten_clean_videos(client, monkeypatch):
+    client.post("/start", data={"email": "a@b.co"})
+    token = client.mod.store.by_email("a@b.co")["token"]
+    session = {"status": "complete", "payment_status": "paid", "amount_subtotal": 1900,
+               "client_reference_id": token, "subscription": "sub_1", "customer_details": {"email": "a@b.co"}}
+    monkeypatch.setattr(client.mod.stripe, "paid_session", lambda **kw: session)
+    client.cookies.clear()  # payment can finish on another device
+    client.get("/activate?session_id=cs_test_1")
+    u = client.mod.store.get(token)
+    assert u["plan"] == "creator" and client.mod.store.remaining(u) == 10
+    client.post("/jobs", data=_form(), files=_jpegs())
+    _, _, scripts, *_, watermark = client.started[0]
+    assert len(scripts) == 9 and watermark is False  # 10 hooks minus the price hook (no price given)
+
+
+def test_mislabelled_webp_becomes_real_jpeg(client):
+    from PIL import Image
+    client.post("/start", data={"email": "a@b.co"})
+    r = client.post("/jobs", data=_form(), files=_jpegs(fmt="WEBP", size=(4000, 3000)), follow_redirects=False)
     assert r.status_code == 303
-    for p in started["paths"]:
+    for p in client.started[0][3]:
         with Image.open(p) as im:
             assert im.format == "JPEG" and max(im.size) == 1920
 
 
-def test_non_image_rejected_with_message(monkeypatch):
-    from fastapi.testclient import TestClient
-    from hookreel import app as appmod
-
-    monkeypatch.setattr(appmod, "CODES", {"good"})
+def test_non_image_rejected_with_message(client):
+    client.post("/start", data={"email": "a@b.co"})
     files = [("images", (f"{i}.jpg", b"not an image", "image/jpeg")) for i in range(3)]
-    r = TestClient(appmod.app).post("/jobs", data=_form(), files=files)
+    r = client.post("/jobs", data=_form(), files=files)
     assert r.status_code == 400 and "HEIC" in r.json()["detail"]
+    assert client.mod.store.remaining(client.mod.store.by_email("a@b.co")) == 1  # bad upload costs nothing
+
+
+def test_watermark_burned_in(tmp_path):
+    src, dst = tmp_path / "in.mp4", tmp_path / "out.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=540x960:d=1",
+                    "-f", "lavfi", "-i", "anullsrc", "-shortest", str(src)], check=True)
+    render.add_disclosure(str(src), str(dst), watermark=True)
+    frame = tmp_path / "f.png"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(dst), "-frames:v", "1", str(frame)], check=True)
+    from PIL import Image
+    with Image.open(frame) as im:
+        row = [im.getpixel((x, 480)) for x in range(0, 540, 4)]
+        assert any(px[1] > 100 for px in row)  # white watermark text across the middle of a red frame
+    assert not list(tmp_path.glob("*.png"))[1:]  # only the extracted frame is left

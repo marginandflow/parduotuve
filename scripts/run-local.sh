@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run HookReel and MoneyPrinterTurbo on this computer, then open http://127.0.0.1:8000.
-# Access code for the form: demo
+# Sign up with any email in the form (stored in .local/output/hookreel.db).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 LOCAL=.local
@@ -32,7 +32,7 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 
-echo "HookReel: http://127.0.0.1:8000   access code: demo   (Ctrl+C to stop)"
+echo "HookReel: http://127.0.0.1:8000   (Ctrl+C to stop)"
 (sleep 3; command -v open >/dev/null && open http://127.0.0.1:8000 || true) &
-HOOKREEL_ACCESS_CODES=demo HOOKREEL_OUT="$LOCAL/output" MPT_URL=http://127.0.0.1:8080 \
+HOOKREEL_OUT="$LOCAL/output" MPT_URL=http://127.0.0.1:8080 \
   "$LOCAL/venv/bin/uvicorn" hookreel.app:app --host 127.0.0.1 --port 8000
