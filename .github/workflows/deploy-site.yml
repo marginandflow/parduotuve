@@ -13,11 +13,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Push site/ to the site branch
+        # Keep the branch history linear: Hostinger's auto-deploy pulls, and a force-pushed branch can't be pulled.
         run: |
-          cd site
-          git init -q -b site
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth 1 origin site
+          git worktree add out origin/site
+          find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R site/. out/
+          cd out
           git add -A
+          git diff --cached --quiet && exit 0
           git commit -q -m "Publish site from ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" site:site
+          git push origin HEAD:site
