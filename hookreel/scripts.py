@@ -17,30 +17,30 @@ class Product:
     benefit: str  # "it charges two devices at once"
     audience: str = "anyone"  # "busy parents"
     price: str = ""  # "$19.99"; empty hides the price-reveal hook
-    cta: str = "Tap the cart below to check it out."
+    cta: str = "Tap the cart below to grab one."
 
 
 HOOKS = {
-    "problem": "If {problem}, stop scrolling. This is {name}. {benefit_cap}. "
-    "It was made for {audience}. {cta}",
-    "seen_it": "You've probably seen {name} all over your feed. "
-    "Here's what it actually does: {benefit}. {cta}",
-    "gift": "Struggling to find a gift for {audience}? Look at {name}. "
-    "{benefit_cap}. Simple, useful, and easy to wrap. {cta}",
-    "price": "Guess how much this costs. This is {name}, and {benefit}. "
-    "It's only {price}. {cta}",
-    "pov": "POV: you're done with the fact that {problem}. Enter {name}. "
+    "problem": "If {problem}, you need to see this. It's called {name}, and {benefit}. "
+    "Made for {audience}. {cta}",
+    "seen_it": "Okay, you've probably seen {name} on your feed. "
+    "So here's what it actually does: {benefit}. {cta}",
+    "gift": "Gift idea for {audience} that they'll actually use. {name}. "
+    "{benefit_cap}. Easy win. {cta}",
+    "price": "Guess how much this was. This is {name}, {benefit}, "
+    "and it's only {price}. {cta}",
+    "pov": "POV: you finally found the fix for when {problem}. {name}. "
     "{benefit_cap}. {cta}",
-    "three_reasons": "Three reasons {audience} love {name}. One: {benefit}. "
-    "Two: it fixes the moment when {problem}. Three: it's easy to start using. {cta}",
-    "dont_buy": "Don't buy {name} unless you're tired of the fact that {problem}. "
-    "Because {benefit}. {cta}",
+    "three_reasons": "Three reasons {audience} should try {name}. One, {benefit}. "
+    "Two, it's made for when {problem}. Three, it's so easy to use. {cta}",
+    "dont_buy": "Don't buy {name} unless {problem}. "
+    "Because honestly, {benefit}. {cta}",
     "stop_doing": "Stop putting up with it when {problem}. "
-    "{name} exists, and {benefit}. {cta}",
-    "question": "Why does nobody talk about {name}? {benefit_cap}. "
-    "If you're one of the {audience} who know that {problem}, this one's for you. {cta}",
-    "list": "Things {audience} didn't know they needed: {name}. "
-    "{benefit_cap}. No more days when {problem}. {cta}",
+    "{name} is a thing, and {benefit}. {cta}",
+    "question": "Why is nobody talking about {name}? {benefit_cap}. "
+    "If you're one of the {audience} who knows the feeling when {problem}, this is for you. {cta}",
+    "list": "Things {audience} didn't know they needed, part one. {name}. "
+    "{benefit_cap}. {cta}",
 }
 
 

@@ -1,6 +1,6 @@
 """HookReel video engine: product photos + a script in, a finished 9:16 ad out.
 
-Per job: cut each product out of its photo once (rembg) and build still "cards".
+Per job: check each photo with a cut-out (rembg) and build still "cards" from the real photos.
 Per video: voice with word timings (edge-tts), then one ffmpeg pass that cuts between the cards
 every ~1.7 s with zooms and punch-ins, burns in a hook title and word-by-word captions (libass),
 and mixes the voice over ducked music with a whoosh on the first cut.
@@ -13,7 +13,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 W, H, FPS = 1080, 1920, 30
 HERE = Path(__file__).parent
@@ -55,65 +55,39 @@ def cutout(photo: Image.Image) -> Image.Image | None:
     return cut.crop(box)
 
 
-# Soft studio backdrops (wall, table) for products whose own colour is too neutral to tint from.
-BACKDROPS = [((236, 228, 216), (214, 200, 182)), ((222, 231, 222), (196, 208, 194)),
-             ((238, 225, 224), (216, 196, 192)), ((222, 230, 238), (194, 206, 218))]
-
-
-def _backdrop(cut: Image.Image, seed: int) -> tuple[tuple, tuple]:
-    """Wall and table colours: a pale tint of the product's own hue, or a stock pastel for neutral products."""
-    import colorsys
-    small = cut.resize((48, 48))
-    px = [p[:3] for p in small.getdata() if p[3] > 200]
-    if px:
-        r, g, b = (sum(c[i] for c in px) / len(px) / 255 for i in range(3))
-        h, sat, _ = colorsys.rgb_to_hsv(r, g, b)
-        if sat > 0.2:
-            wall = colorsys.hsv_to_rgb(h, 0.16, 0.93)
-            table = colorsys.hsv_to_rgb(h, 0.2, 0.8)
-            return tuple(int(c * 255) for c in wall), tuple(int(c * 255) for c in table)
-    return BACKDROPS[seed % len(BACKDROPS)]
+def _plain_edge(photo: Image.Image) -> tuple | None:
+    """The photo's background colour when its border is one flat colour (a studio shot), else None."""
+    import numpy as np
+    a = np.asarray(photo.convert("RGB").resize((200, 200))).astype(float)
+    edge = np.concatenate([a[:8].reshape(-1, 3), a[-8:].reshape(-1, 3), a[:, :8].reshape(-1, 3), a[:, -8:].reshape(-1, 3)])
+    return tuple(int(v) for v in np.median(edge, 0)) if edge.std(0).max() < 14 else None
 
 
 def product_card(photo: Image.Image, cut: Image.Image, title: str = "", sub: str = "", seed: int = 0) -> Image.Image:
-    """Product standing on a table in a bright studio: window light on the wall, contact and cast shadows."""
-    import numpy as np
+    """The real photo, never a fake scene: a studio shot is extended to 9:16 with its own backdrop
+    colour (feathered, so no seam shows); a lifestyle shot is cropped to fill the frame."""
     cw, ch = int(W * ZOOM), int(H * ZOOM)
-    wall, table = _backdrop(cut, seed)
-    horizon = int(ch * 0.6)
-    bg = Image.new("RGB", (cw, ch), wall)
-    bg.paste(Image.new("RGB", (cw, ch - horizon), table), (0, horizon))
-    bg = bg.filter(ImageFilter.GaussianBlur(10))  # soft table edge
-    # window light: a warm glow behind the product and two soft diagonal beams across the wall
-    light = Image.new("L", (cw, ch), 0)
-    d = ImageDraw.Draw(light)
-    d.ellipse((cw * 0.05, ch * 0.12, cw * 0.95, ch * 0.72), fill=120)
-    for i in range(2):
-        x0 = cw * (0.15 + 0.32 * i)
-        d.polygon([(x0, 0), (x0 + cw * 0.16, 0), (x0 + cw * 0.5, horizon), (x0 + cw * 0.34, horizon)], fill=70)
-    bg.paste((255, 250, 240), mask=light.filter(ImageFilter.GaussianBlur(90)))
-    # darker corners and floor front, so the eye goes to the product
-    vig = Image.radial_gradient("L").resize((cw, ch)).point(lambda v: int(max(0, v - 120) * 0.35))
-    bg.paste((40, 34, 30), mask=vig)
-    scale = min(cw * 0.62 / cut.width, ch * 0.34 / cut.height)
-    prod = cut.resize((max(1, int(cut.width * scale)), max(1, int(cut.height * scale))), Image.LANCZOS)
-    alpha = prod.getchannel("A")
-    x, y = (cw - prod.width) // 2, horizon + int(ch * 0.05) - prod.height  # base rests on the table
-    # cast shadow: the silhouette flattened and leaned back from a light at front left
-    cast = alpha.resize((prod.width, max(1, prod.height // 4)))
-    cast = cast.transform(cast.size, Image.AFFINE, (1, 0.9, -cast.height * 0.9, 0, 1, 0), Image.BILINEAR, fillcolor=0)
-    sh = Image.new("L", (cw, ch), 0)
-    sh.paste(cast, (x + int(prod.width * 0.08), y + prod.height - cast.height))
-    sh = sh.filter(ImageFilter.GaussianBlur(26)).point(lambda a: int(a * 0.35))
-    bg.paste((30, 24, 20), mask=sh)
-    contact = Image.new("L", (cw, ch), 0)
-    ImageDraw.Draw(contact).ellipse((x + prod.width * 0.08, y + prod.height - 22, x + prod.width * 0.92, y + prod.height + 22), fill=170)
-    bg.paste((25, 20, 18), mask=contact.filter(ImageFilter.GaussianBlur(16)))
-    bg.paste(prod, (x, y), prod)
-    # fine grain, so it reads as a photo rather than a flat render
-    arr = np.asarray(bg).astype(np.int16)
-    arr += np.random.default_rng(seed).normal(0, 3.5, arr.shape[:2])[..., None].astype(np.int16)
-    bg = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
+    photo = photo.convert("RGB")
+    edge = _plain_edge(photo)
+    if edge is None:
+        bg = _cover(photo, cw, ch)
+        y_bottom = int(ch * 0.62)
+    else:
+        bg = Image.new("RGB", (cw, ch), edge)
+        # crop to the product (whatever differs from the backdrop) plus a margin, so it fills the frame
+        diff = ImageChops.difference(photo, Image.new("RGB", photo.size, edge)).convert("L").point(lambda v: 255 if v > 30 else 0)
+        box = diff.getbbox()
+        if box:
+            mx, my = int((box[2] - box[0]) * 0.18) + 10, int((box[3] - box[1]) * 0.18) + 10
+            photo = photo.crop((max(0, box[0] - mx), max(0, box[1] - my), min(photo.width, box[2] + mx), min(photo.height, box[3] + my)))
+        scale = min(cw * 0.92 / photo.width, ch * 0.52 / photo.height)
+        im = photo.resize((int(photo.width * scale), int(photo.height * scale)), Image.LANCZOS)
+        f = max(8, int(min(im.size) * 0.08))
+        mask = Image.new("L", im.size, 0)
+        ImageDraw.Draw(mask).rectangle((f, f, im.width - f, im.height - f), fill=255)
+        x, y = (cw - im.width) // 2, int(ch * 0.46 - im.height / 2)
+        bg.paste(im, (x, y), mask.filter(ImageFilter.GaussianBlur(f / 2)))
+        y_bottom = y + im.height
     if title:
         d = ImageDraw.Draw(bg)
         size = 150
@@ -121,7 +95,7 @@ def product_card(photo: Image.Image, cut: Image.Image, title: str = "", sub: str
         while size > 60 and d.textlength(title.upper(), font=font) > cw * 0.8:
             size -= 6
             font = ImageFont.truetype(str(FONT_FILE), size)
-        ty = y + prod.height + 90
+        ty = min(y_bottom + 40, int(ch * 0.72))
         d.text((cw / 2, ty), title.upper(), font=font, fill="white", anchor="ma", stroke_width=5, stroke_fill="black")
         if sub:
             f2 = ImageFont.truetype(str(FONT_FILE), 84)
