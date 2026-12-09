@@ -8,7 +8,12 @@ from urllib.parse import urljoin
 import requests
 
 MPT_URL = os.environ.get("MPT_URL", "http://127.0.0.1:8080")
-FONT = os.environ.get("HOOKREEL_FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+_FONTS = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",  # Debian/Ubuntu
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",  # macOS
+    "C:/Windows/Fonts/arialbd.ttf",  # Windows
+)
+FONT = os.environ.get("HOOKREEL_FONT") or next((f for f in _FONTS if os.path.exists(f)), _FONTS[0])
 DISCLOSURE = "AI-generated video"
 
 
@@ -56,7 +61,7 @@ def wait_video(task_id: str, timeout_s: int = 900) -> str:
         r.raise_for_status()
         data = r.json()["data"]
         if data.get("state") == -1:
-            raise RuntimeError(f"MoneyPrinterTurbo task {task_id} failed: {data.get('error_key') or data}")
+            raise RuntimeError(f"{data.get('failed_stage') or 'render'} step failed: {data.get('error') or 'unknown error'}")
         if data.get("state") == 1 and data.get("videos"):
             return urljoin(MPT_URL.rstrip("/") + "/", data["videos"][0])
         time.sleep(3)

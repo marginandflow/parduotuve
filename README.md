@@ -11,7 +11,17 @@ For TikTok Shop affiliates and small sellers who want to test hooks without film
 - `site/index.html`: the sales page. Set `CHECKOUT` in its script to Stripe Payment Links.
 - `ads/ads.md`: ten launch ads and voiceover scripts.
 
-## Run
+## Try it on your computer
+
+Needs Python 3.11+ and ffmpeg (on a Mac: `brew install python@3.12 ffmpeg`).
+
+```bash
+./scripts/run-local.sh
+```
+
+It opens http://127.0.0.1:8000. The access code is `demo`. Ten videos take roughly 5–15 minutes on a laptop.
+
+## Run on a server
 
 1. Start MoneyPrinterTurbo's API (default `http://127.0.0.1:8080`). It needs outbound access to
    `speech.platform.bing.com` for the free Edge voices. No LLM key is needed: HookReel sends finished scripts.
