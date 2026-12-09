@@ -36,6 +36,7 @@ python -m pytest -q tests
 ## Before launch
 
 - Create a Stripe account and three Payment Links. Paste them into `CHECKOUT` in `site/index.html`.
-- Buy a domain, then host `site/` on any static host and the app on a small CPU VPS (about 4 vCPU).
-- Replace `hello@hookreel.example` with a real inbox.
+- Domain: `tryhookreel.com` (hookreel.com belongs to someone else). Host `site/` at `tryhookreel.com`
+  and the app at `app.tryhookreel.com` on a small CPU VPS (about 4 vCPU).
+- Create the inbox `hello@tryhookreel.com`; the sales page footer already shows it.
 - Check that the HookReel name is free as a trademark where you sell.
