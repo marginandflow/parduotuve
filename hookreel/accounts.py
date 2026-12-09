@@ -139,3 +139,19 @@ def refresh(store: Store, stripe: Stripe, user) -> None:
     except requests.RequestException:
         return  # Stripe unreachable: keep the paying customer working
     store.set_plan(user["token"], "free" if ended else user["plan"], None if ended else user["sub_id"])
+
+
+def check_key(key: str) -> str:
+    """Why a Stripe key is unfit for the app, or "" when it fits: it must read Checkout Sessions
+    and must not read the balance (a full secret key can; a restricted one without Balance access can't)."""
+    if not key.startswith(("rk_", "sk_")):
+        return "That is not a Stripe secret or restricted key"
+    get = lambda path: requests.get(f"https://api.stripe.com/v1/{path}", auth=(key, ""), timeout=20).status_code
+    try:
+        if get("checkout/sessions?limit=1") != 200:
+            return "The key cannot read Checkout Sessions: give it Read access to Checkout Sessions and Subscriptions"
+        if get("balance") == 200:
+            return "This key has full access. Create a restricted key with Read access to Checkout Sessions and Subscriptions only"
+    except requests.RequestException:
+        return "Could not reach Stripe to check the key, try again"
+    return ""

@@ -161,3 +161,16 @@ def test_no_visible_label_still_tagged_as_ai(tmp_path):
     from PIL import Image
     with Image.open(frame) as im:
         assert im.getpixel((540 - 40, 40))[1] < 40  # no label box in the corner
+
+
+def test_stripe_key_check(monkeypatch):
+    from hookreel import accounts
+
+    class R:
+        def __init__(self, code): self.status_code = code
+    full = {"checkout/sessions?limit=1": 200, "balance": 200}
+    scoped = {"checkout/sessions?limit=1": 200, "balance": 403}
+    for codes, ok in ((full, False), (scoped, True)):
+        monkeypatch.setattr(accounts.requests, "get", lambda url, **kw: R(codes[url.split("/v1/")[1]]))
+        assert (accounts.check_key("sk_live_x") == "") is ok
+    assert accounts.check_key("pk_live_x")

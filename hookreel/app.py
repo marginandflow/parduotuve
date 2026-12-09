@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from PIL import Image, ImageOps
 
 from . import render
-from .accounts import EMAIL, VIDEOS, Store, Stripe, plan_of, refresh
+from .accounts import EMAIL, VIDEOS, Store, Stripe, check_key, plan_of, refresh
 from .scripts import Product, make_scripts
 
 OUT = Path(os.environ.get("HOOKREEL_OUT", "output"))
@@ -350,7 +350,7 @@ def admin(t: str = ""):
 <p>Stripe key: <b>{key}</b></p></div>
 <form class="card" method="post" action="/admin"><input type="hidden" name="t" value="{html.escape(t)}">
 <label for="k">Stripe restricted key <small>(read: Checkout Sessions, Subscriptions)</small></label>
-<input id="k" name="key" required autocomplete="off" placeholder="rk_live_...">
+<input id="k" name="key" required autocomplete="off" placeholder="rk_live_... or sk_live_...">
 <button class="btn" type="submit">Save key</button></form>""")
 
 
@@ -358,7 +358,8 @@ def admin(t: str = ""):
 def admin_save(t: str = Form(...), key: str = Form(...)):
     if not _admin_ok(t):
         raise HTTPException(404)
-    if not key.strip().startswith(("rk_live_", "rk_test_")):
-        raise HTTPException(400, "Use a restricted key (rk_live_...), not the secret key")
+    problem = check_key(key.strip())
+    if problem:
+        raise HTTPException(400, problem)
     stripe.save_key(key)
     return RedirectResponse(f"/admin?t={quote(t)}", status_code=303)
