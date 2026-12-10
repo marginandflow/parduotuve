@@ -1,0 +1,14 @@
+# HookReel
+
+> Turns product photos into ten vertical TikTok Shop / Reels / Shorts video ads, each with a different hook. Free plan: 3 videos. Paid from $19/month.
+
+## Pages
+
+- [Homepage (Markdown)](https://tryhookreel.com/index.md): what HookReel does, how it works, pricing
+- [App](https://app.tryhookreel.com/): sign up and make videos
+- [Terms](https://tryhookreel.com/terms.html)
+- [Refunds](https://tryhookreel.com/refunds.html)
+
+## Contact
+
+- hello@tryhookreel.com
