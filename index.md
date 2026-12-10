@@ -26,4 +26,4 @@ Cancel any time.
 - Contact: https://tryhookreel.com/contact.html
 - Terms: https://tryhookreel.com/terms.html
 - Refunds: https://tryhookreel.com/refunds.html
-- Contact: hello@tryhookreel.com
+- Contact: hello@tryhookreel.com, +370 644 44092, M. Sleževičiaus g. 14, 06095 Vilnius, Lithuania
