@@ -6,6 +6,8 @@
 
 - [Homepage (Markdown)](https://tryhookreel.com/index.md): what HookReel does, how it works, pricing
 - [App](https://app.tryhookreel.com/): sign up and make videos
+- [About](https://tryhookreel.com/about.html)
+- [Contact](https://tryhookreel.com/contact.html)
 - [Terms](https://tryhookreel.com/terms.html)
 - [Refunds](https://tryhookreel.com/refunds.html)
 

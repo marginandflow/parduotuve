@@ -22,6 +22,8 @@ Cancel any time.
 ## Links
 
 - Start free: https://app.tryhookreel.com/
+- About: https://tryhookreel.com/about.html
+- Contact: https://tryhookreel.com/contact.html
 - Terms: https://tryhookreel.com/terms.html
 - Refunds: https://tryhookreel.com/refunds.html
 - Contact: hello@tryhookreel.com

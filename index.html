@@ -282,7 +282,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div></div>
 </section>
 
-<footer><div class="wrap"><span>© 2026 HookReel</span><span><a href="#how">About</a><a href="mailto:hello@tryhookreel.com">Contact</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a></span></div></footer>
+<footer><div class="wrap"><span>© 2026 HookReel</span><span><a href="about.html">About</a><a href="contact.html">Contact</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a></span></div></footer>
 
 <script>
 {
@@ -356,6 +356,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       ticking = false;
     });
   }, {passive: true});
+}
+</script>
+<script>
+// WebMCP: let in-browser agents read plans and find the signup without scraping the page.
+if (navigator.modelContext?.registerTool) {
+  const text = t => ({content: [{type: "text", text: t}]});
+  navigator.modelContext.registerTool({name: "get_pricing", description: "HookReel plans and monthly prices in USD.",
+    inputSchema: {type: "object", properties: {}},
+    execute: async () => text("Free $0: 1 product, 3 watermarked videos, no card. Creator $19/month: 10 products, 10 hooks each, no watermark. Pro $49/month: 50 products, 10 hooks each, no watermark. Cancel any time.")});
+  navigator.modelContext.registerTool({name: "start_free", description: "URL where a user signs up for 3 free HookReel videos with an email address.",
+    inputSchema: {type: "object", properties: {}},
+    execute: async () => text("https://app.tryhookreel.com/")});
 }
 </script>
 </body>
