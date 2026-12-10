@@ -351,6 +351,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 }
 </script>
 <script>
+// Cookieless visit counter (see /privacy.html): one view per page load, plus clicks to the app and to Stripe.
+{
+  const q = new URLSearchParams(location.search), r = document.referrer && new URL(document.referrer).hostname;
+  const src = q.get("utm_source") || (r && !r.endsWith("tryhookreel.com") ? r.replace(/^www\./, "") : "");
+  const hit = e => navigator.sendBeacon?.("https://app.tryhookreel.com/hit", JSON.stringify({e, p: location.pathname, s: src}));
+  hit("view");
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest("a[href]");
+    if (a?.href.startsWith("https://app.tryhookreel.com")) hit("cta");
+    else if (a?.href.startsWith("https://buy.stripe.com")) hit("checkout");
+  });
+}
+</script>
+<script>
 // WebMCP: let in-browser agents read plans and find the signup without scraping the page.
 if (navigator.modelContext?.registerTool) {
   const text = t => ({content: [{type: "text", text: t}]});
