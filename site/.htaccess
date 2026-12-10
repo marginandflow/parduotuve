@@ -1,6 +1,6 @@
 # Agents: advertise llms.txt and the Markdown homepage, and serve Markdown on Accept: text/markdown.
 <IfModule mod_headers.c>
-  Header add Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </index.md>; rel=\"alternate\"; type=\"text/markdown\""
+  Header add Link '</llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"'
   Header append Vary "Accept"
 </IfModule>
 <IfModule mod_rewrite.c>
