@@ -29,6 +29,8 @@ class Store:
             " plan TEXT NOT NULL DEFAULT 'free', sub_id TEXT, month TEXT, used INTEGER NOT NULL DEFAULT 0,"
             " checked REAL NOT NULL DEFAULT 0, created REAL NOT NULL)"
         )
+        # Cookieless page counter: vid is a daily salted hash, so no IP or cross-day identity is stored.
+        self.db.execute("CREATE TABLE IF NOT EXISTS hits (day TEXT NOT NULL, vid TEXT NOT NULL, path TEXT, src TEXT, ev TEXT NOT NULL)")
         self.db.commit()
 
     def create(self, email: str) -> str | None:
@@ -80,6 +82,23 @@ class Store:
     def stats(self) -> dict:
         rows = self.db.execute("SELECT plan, COUNT(*) n FROM users GROUP BY plan").fetchall()
         return {r["plan"]: r["n"] for r in rows}
+
+    def hit(self, day: str, vid: str, path: str, src: str, ev: str) -> None:
+        with self.lock, self.db:
+            self.db.execute("INSERT INTO hits VALUES (?, ?, ?, ?, ?)", (day, vid, path, src, ev))
+
+    def traffic(self, days: int = 14) -> dict:
+        """Per day: views, unique visitors, CTA and checkout clicks, signups; plus visitors by source."""
+        since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days * 86400))
+        q = lambda sql: self.db.execute(sql, (since,)).fetchall()
+        per_day = {r["day"]: {"views": r["v"], "visitors": r["u"], "cta": r["c"], "checkout": r["k"], "signups": 0} for r in q(
+            "SELECT day, SUM(ev='view') v, COUNT(DISTINCT CASE WHEN ev='view' THEN vid END) u, SUM(ev='cta') c,"
+            " SUM(ev='checkout') k FROM hits WHERE day >= ? GROUP BY day ORDER BY day")}
+        for r in q("SELECT date(created, 'unixepoch') day, COUNT(*) n FROM users WHERE date(created, 'unixepoch') >= ? GROUP BY day"):
+            per_day.setdefault(r["day"], {"views": 0, "visitors": 0, "cta": 0, "checkout": 0, "signups": 0})["signups"] = r["n"]
+        sources = {r["src"] or "direct": r["n"] for r in q(
+            "SELECT src, COUNT(DISTINCT day || vid) n FROM hits WHERE ev='view' AND day >= ? GROUP BY src ORDER BY n DESC")}
+        return {"days": dict(sorted(per_day.items())), "sources": sources}
 
 
 def _month() -> str:

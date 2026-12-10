@@ -213,4 +213,19 @@ def test_admin_stats_needs_bearer_token(client, monkeypatch):
     assert client.get("/admin/stats", headers={"Authorization": "Bearer bad"}).status_code == 404
     client.post("/start", data={"email": "a@b.co"})
     r = client.get("/admin/stats", headers={"Authorization": "Bearer tok"}).json()
-    assert r == {"accounts": {"free": 1}, "stripe_key": False}
+    assert r["accounts"] == {"free": 1} and r["stripe_key"] is False
+    assert list(r["traffic"]["days"].values())[0]["signups"] == 1
+
+
+def test_hit_counts_views_cta_and_skips_bots(client):
+    ua = {"User-Agent": "Mozilla/5.0 (iPhone)"}
+    for _ in range(2):
+        assert client.post("/hit", content='{"e":"view","p":"/","s":"meta"}', headers=ua).status_code == 204
+    client.post("/hit", content='{"e":"cta"}', headers=ua)
+    client.post("/hit", content='{"e":"view"}', headers={"User-Agent": "facebookexternalhit/1.1"})
+    client.post("/hit", content='not json', headers=ua)
+    client.post("/hit", content='{"e":"evil"}', headers=ua)
+    t = client.mod.store.traffic()
+    (day,) = t["days"].values()
+    assert (day["views"], day["visitors"], day["cta"]) == (2, 1, 1)
+    assert t["sources"] == {"meta": 1}

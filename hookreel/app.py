@@ -1,17 +1,21 @@
 """HookReel web app: product photos in, hook-variant TikTok videos out."""
 
+import hashlib
 import html
 import io
+import json
 import os
+import re
 import secrets
 import tempfile
 import threading
+import time
 from pathlib import Path
 from urllib.parse import quote
 
 import requests
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from PIL import Image, ImageOps
 
 from . import engine, render
@@ -335,6 +339,26 @@ def job_file(job_id: str, hook: str):
     return FileResponse(OUT / "jobs" / job_id / f"{hook}.mp4", media_type="video/mp4", filename=f"{hook}.mp4")
 
 
+BOT = re.compile(r"bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|preview|curl|python|wget", re.I)
+
+
+@app.post("/hit")
+async def hit(request: Request):
+    """Cookieless visit counter for tryhookreel.com, sent with navigator.sendBeacon (text/plain, so no CORS preflight)."""
+    ua = request.headers.get("user-agent", "")
+    try:
+        d = json.loads((await request.body())[:2000])
+        ev = d.get("e") if d.get("e") in ("view", "cta", "checkout") else None
+    except (ValueError, AttributeError):
+        ev = None
+    if ev and ua and not BOT.search(ua):
+        ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")).split(",")[0].strip()
+        day = time.strftime("%Y-%m-%d", time.gmtime())
+        vid = hashlib.sha256(f"{ADMIN_TOKEN}|{day}|{ip}|{ua}".encode()).hexdigest()[:16]
+        store.hit(day, vid, str(d.get("p") or "/")[:80], str(d.get("s") or "")[:40].lower(), ev)
+    return Response(status_code=204)
+
+
 @app.get("/health")
 def health():
     """The deploy timer waits for "idle" so a redeploy never kills a render in progress."""
@@ -365,7 +389,7 @@ def admin_stats(request: Request):
     """Same numbers as /admin as JSON, token in an Authorization: Bearer header (for monitoring)."""
     if not _admin_ok(request.headers.get("authorization", "").removeprefix("Bearer ")):
         raise HTTPException(404)
-    return {"accounts": store.stats(), "stripe_key": bool(stripe.key)}
+    return {"accounts": store.stats(), "stripe_key": bool(stripe.key), "traffic": store.traffic()}
 
 
 @app.post("/admin")
