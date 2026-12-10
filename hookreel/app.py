@@ -18,7 +18,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from PIL import Image, ImageOps
 
-from . import engine, render
+from . import ai, engine, render
 from .accounts import EMAIL, VIDEOS, Store, Stripe, check_key, plan_of, refresh
 from .scripts import Product, make_scripts
 
@@ -40,6 +40,7 @@ JOBS: dict[str, dict] = {}
 app = FastAPI(title="HookReel")
 store = Store(OUT / "hookreel.db")
 stripe = Stripe(OUT / "stripe.key")
+fal = ai.Fal(OUT / "fal.key")
 # shortcut: one render at a time for every plan (Pro "priority" is not real yet); add a queue at ~10 daily users.
 _render_lock = threading.Lock()  # MoneyPrinterTurbo is CPU-bound
 
@@ -272,8 +273,10 @@ async def create_job(
     job_id = secrets.token_urlsafe(12)
     JOBS[job_id] = {"status": "queued", "videos": [], "error": "", "total": len(scripts), "name": name}
     free = user["plan"] == "free"
+    # AI motion only for paying plans: fal bills per clip, so spend follows revenue.
+    motion = None if free else ai.prompt_for(name, benefit, audience)
     threading.Thread(target=_run, args=(job_id, user["token"], scripts, paths, voice, name,
-                                        free or bool(ai_label), free, price), daemon=True).start()
+                                        free or bool(ai_label), free, price, motion), daemon=True).start()
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)
 
 
@@ -286,7 +289,7 @@ def _to_jpeg(data: bytes, dest: Path) -> None:
 
 
 def _run(job_id: str, token: str, scripts: list[dict], image_paths: list[str], voice: str, name: str,
-         label: bool, watermark: bool, price: str = "") -> None:
+         label: bool, watermark: bool, price: str = "", motion: str | None = None) -> None:
     job = JOBS[job_id]
     out = OUT / "jobs" / job_id
     out.mkdir(parents=True, exist_ok=True)
@@ -294,6 +297,10 @@ def _run(job_id: str, token: str, scripts: list[dict], image_paths: list[str], v
         with _render_lock:
             job["status"] = "rendering"
             cards = engine.build_cards([Path(p) for p in image_paths], out / "cards", name, price)
+            if motion:
+                job["status"] = "animating"
+                cards["clip"] = ai.motion_clip(fal, Path(image_paths[0]), motion, out / "motion.mp4")
+                job["status"] = "rendering"
             for n, item in enumerate(scripts):
                 raw = out / f"{item['hook']}.raw.mp4"
                 engine.render(item["script"], item["hook"], cards, voice.rsplit("-", 1)[0], raw, seed=n)
@@ -317,11 +324,12 @@ def job_page(request: Request, job_id: str):
         f'<figcaption><span>{html.escape(h.replace("_", " "))}</span>'
         f'<a href="/jobs/{job_id}/{h}.mp4" download>Download</a></figcaption></figure>' for h in job["videos"]
     )
-    busy = job["status"] in ("queued", "rendering")
+    busy = job["status"] in ("queued", "animating", "rendering")
     head = '<meta http-equiv="refresh" content="10">' if busy else ""
     done, total = len(job["videos"]), job["total"]
     err = f'<div class="card alert" role="alert">Error: {html.escape(job["error"])}</div>' if job["error"] else ""
-    state = {"queued": "Waiting for a free renderer…", "rendering": "Rendering — about a minute per video.",
+    state = {"queued": "Waiting for a free renderer…", "animating": "Animating your product with AI — a few minutes.",
+             "rendering": "Rendering — about a minute per video.",
              "done": "All done.", "failed": "Stopped."}[job["status"]]
     body = (f'<h1>{html.escape(job["name"])}</h1><div class="card"><b>{state}</b>'
             f'<div class="bar"><i style="width:{100 * done // max(total, 1)}%"></i></div>'
@@ -362,7 +370,7 @@ async def hit(request: Request):
 @app.get("/health")
 def health():
     """The deploy timer waits for "idle" so a redeploy never kills a render in progress."""
-    busy = any(j["status"] in ("queued", "rendering") for j in JOBS.values())
+    busy = any(j["status"] in ("queued", "animating", "rendering") for j in JOBS.values())
     return {"status": "busy" if busy else "idle"}
 
 
@@ -377,11 +385,15 @@ def admin(t: str = ""):
     s = store.stats()
     key = "set" if stripe.key else "missing"
     return _page("Admin", f"""<h1>Admin</h1><div class="card"><p>Accounts: {html.escape(str(s))}</p>
-<p>Stripe key: <b>{key}</b></p></div>
+<p>Stripe key: <b>{key}</b> · fal key: <b>{"set" if fal.key else "missing"}</b></p></div>
 <form class="card" method="post" action="/admin"><input type="hidden" name="t" value="{html.escape(t)}">
 <label for="k">Stripe restricted key <small>(read: Checkout Sessions, Subscriptions)</small></label>
 <input id="k" name="key" required autocomplete="off" placeholder="rk_live_... or sk_live_...">
-<button class="btn" type="submit">Save key</button></form>""")
+<button class="btn" type="submit">Save key</button></form>
+<form class="card" method="post" action="/admin/fal"><input type="hidden" name="t" value="{html.escape(t)}">
+<label for="f">fal.ai API key <small>(AI motion for paid plans)</small></label>
+<input id="f" name="key" required autocomplete="off" placeholder="key_id:key_secret">
+<button class="btn" type="submit">Save fal key</button></form>""")
 
 
 @app.get("/admin/stats")
@@ -389,7 +401,7 @@ def admin_stats(request: Request):
     """Same numbers as /admin as JSON, token in an Authorization: Bearer header (for monitoring)."""
     if not _admin_ok(request.headers.get("authorization", "").removeprefix("Bearer ")):
         raise HTTPException(404)
-    return {"accounts": store.stats(), "stripe_key": bool(stripe.key), "traffic": store.traffic()}
+    return {"accounts": store.stats(), "stripe_key": bool(stripe.key), "fal_key": bool(fal.key), "traffic": store.traffic()}
 
 
 @app.post("/admin")
@@ -400,4 +412,14 @@ def admin_save(t: str = Form(...), key: str = Form(...)):
     if problem:
         raise HTTPException(400, problem)
     stripe.save_key(key)
+    return RedirectResponse(f"/admin?t={quote(t)}", status_code=303)
+
+
+@app.post("/admin/fal")
+def admin_fal(t: str = Form(...), key: str = Form(...)):
+    if not _admin_ok(t):
+        raise HTTPException(404)
+    if ":" not in key.strip():
+        raise HTTPException(400, "A fal key looks like key_id:key_secret")
+    fal.save_key(key)
     return RedirectResponse(f"/admin?t={quote(t)}", status_code=303)

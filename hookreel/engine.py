@@ -282,13 +282,21 @@ def render(script: str, hook: str, cards: dict, voice: str, dest: Path, seed: in
     hook_end = min(max(words[min(n_first, len(words)) - 1][1] + 0.15, 1.6), 3.0)
     ass = work / "captions.ass"
     captions_ass(words, script, first.rstrip(".!?"), hook_end, ass)
-    shots = plan_shots(cards, total, hook_end, seed)
+    if cards.get("clip"):  # paid plan: AI motion clip under the voiceover, end card last
+        shots = [(cards["clip"], total - 1.6, "clip"), (cards["end"], 1.6, "in")]
+    else:
+        shots = plan_shots(cards, total, hook_end, seed)
 
     args = ["ffmpeg", "-y", "-loglevel", "error"]
     graph = []
     for i, (card, d, kind) in enumerate(shots):
-        args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", card]
-        graph.append(f"[{i}:v]{_motion(kind, d)},setsar=1,fps={FPS},format=yuv420p[s{i}]")
+        if kind == "clip":
+            args += ["-stream_loop", "-1", "-t", f"{d:.3f}", "-i", card]
+            motion = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=bicubic,crop={W}:{H}"
+        else:
+            args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", card]
+            motion = _motion(kind, d)
+        graph.append(f"[{i}:v]{motion},setsar=1,fps={FPS},format=yuv420p[s{i}]")
     n = len(shots)
     graph.append("".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[cat]")
     graph.append(f"[cat]ass='{ass}':fontsdir='{FONTS}'[v]")

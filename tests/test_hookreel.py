@@ -78,8 +78,8 @@ def test_jobs_need_an_account(client):
 def test_free_plan_is_one_watermarked_product_of_three_videos(client):
     client.post("/start", data={"email": "a@b.co"})
     assert client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False).status_code == 303
-    _, _, scripts, _, _, _, label, watermark, _ = client.started[0]
-    assert len(scripts) == 3 and watermark is True and label is True
+    _, _, scripts, _, _, _, label, watermark, _, motion = client.started[0]
+    assert len(scripts) == 3 and watermark is True and label is True and motion is None  # no paid AI on free
     r = client.post("/jobs", data=_form(), files=_jpegs(), follow_redirects=False)
     assert "No%20products%20left" in r.headers["location"] and len(client.started) == 1
     # same email cannot open a second free account
@@ -99,8 +99,8 @@ def test_paid_session_unlocks_ten_clean_videos(client, monkeypatch):
     assert u["plan"] == "creator" and client.mod.store.remaining(u) == 10
     client.post("/jobs", data=_form(), files=_jpegs())
     client.post("/jobs", data={**_form(), "ai_label": "1"}, files=_jpegs())
-    _, _, scripts, _, _, _, label, watermark, _ = client.started[0]
-    assert len(scripts) == 9 and watermark is False and label is False  # paid: visible label is opt-in
+    _, _, scripts, _, _, _, label, watermark, _, motion = client.started[0]
+    assert motion and len(scripts) == 9 and watermark is False and label is False  # paid: visible label is opt-in
     assert client.started[1][6] is True  # 10 hooks minus the price hook (no price given)
 
 
@@ -198,6 +198,26 @@ def test_engine_renders_a_full_ad_offline(tmp_path, monkeypatch):
     assert "video,1080,1920" in probe and "audio" in probe
     assert 6 < engine.duration(out) < 7.5
     assert not (tmp_path / "ad.work").exists()
+
+    # Paid plan: a short landscape AI clip is looped and cropped under the full voiceover.
+    clip = tmp_path / "motion.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=d=2:s=640x360", str(clip)],
+                   check=True)
+    out = engine.render("Guess how much this costs. This is ZipCharge, and it charges fast.", "price",
+                        dict(cards, clip=str(clip)), "en-US-AriaNeural", tmp_path / "ai.mp4", seed=1)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height",
+                            "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True).stdout
+    assert "video,1080,1920" in probe and 6 < engine.duration(out) < 7.5
+
+
+def test_fal_skipped_without_key_and_finds_video_url(tmp_path, monkeypatch):
+    from hookreel import ai
+
+    monkeypatch.delenv("FAL_KEY", raising=False)
+    assert ai.motion_clip(ai.Fal(tmp_path / "none.key"), tmp_path / "p.jpg", "x", tmp_path / "m.mp4") is None
+    assert ai._find_url({"video": {"url": "https://v.fal.media/a.mp4", "content_type": "video/mp4"}}) \
+        == "https://v.fal.media/a.mp4"
+    assert ai._find_url({"images": [{"url": "https://x/a.png"}]}) is None
 
 
 def test_caption_chunks_break_on_punctuation():
