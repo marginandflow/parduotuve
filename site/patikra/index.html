@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domeno pašto patikra</title>
+<meta name="claude:search" content="Lietuviška domeno el. pašto apsaugos patikra. Įmonė įveda savo domeną ir pamato, ar kiti gali siųsti laiškus jos vardu, ką rodo SPF, DKIM ir DMARC įrašai ir ką daryti toliau. Rezultatas rodomas dideliu spalvotu atsakymu su laiško pavyzdžiu. DMARC checker, SPF checker, email spoofing test.">
+<meta name="robots" content="noindex">
+<meta name="description" content="Įveskite įmonės domeną ir iškart pamatykite, ar kiti gali siųsti laiškus jūsų vardu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#f2f7f4);--soft:light-dark(#555,#a9b8b0);--line:light-dark(#0b0b0b,#4a5c53)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1,h2,h3,p,ol{margin:0}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;max-width:19ch;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,44px);line-height:1.08;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}
+h3{font-size:20px;line-height:1.2;font-weight:800}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;max-width:680px}
+label{flex:1 0 100%;font-weight:600}
+input{flex:1 1 220px;height:54px;padding:0 16px;font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:4px}
+button{min-height:44px;font:inherit;font-weight:600;cursor:pointer;border-radius:4px}
+form button{height:54px;padding:0 26px;border:0;background:#00a86b;color:#04140d;font-weight:800;font-size:18px}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #00a86b;outline-offset:3px}
+#err{margin-top:12px;font-weight:600}
+#ex{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-top:12px;color:var(--soft)}
+#ex button{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#verdict{color:#0b0b0b;background:#ffd6e0}
+#verdict.part{background:#ffe08a}#verdict.safe{background:#00a86b}
+#verdict .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+#verdict p{margin-top:14px;max-width:58ch;font-size:17px}
+#tag{font-weight:600;margin:0 0 8px!important}
+.mail{background:#fff;padding:22px;border-radius:4px;box-shadow:10px 10px 0 #0b0b0b;margin-right:10px}
+.mail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding-bottom:14px;border-bottom:1px solid #bbb}
+.mail dt{color:#555}.mail dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.mail p{font-size:16px!important}
+.mail strong{display:inline-block;margin-top:18px;padding:6px 14px;border:3px solid;border-radius:4px;font-size:20px;font-weight:800;transform:rotate(-3deg)}
+#checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+#checks article{border-top:4px solid var(--line);padding-top:14px}
+#checks b{display:block;font-size:28px;line-height:1.15;font-weight:800;margin:6px 0 8px}
+.role{color:var(--soft)}
+details{margin-top:10px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+code{display:block;font-size:14px;overflow-wrap:anywhere;padding:10px;border:1px solid var(--line);border-radius:4px;margin-top:4px}
+#todo{padding-top:0}
+#todo ol{margin-top:18px;padding-left:1.3em;max-width:70ch}#todo li{padding:7px 0 7px 6px}#todo li::marker{font-weight:800}
+.foot{background:#04140d;color:#f2f7f4;font-size:15px}.foot p{max-width:75ch}.foot p+p{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:760px){#verdict .in,#checks{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Ar kiti gali siųsti laiškus jūsų įmonės vardu?</h1>
+<form id="f" novalidate>
+<label for="d">Įmonės domenas arba el. pašto adresas</label>
+<input id="d" name="d" placeholder="imone.lt" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" aria-describedby="err">
+<button id="go">Patikrinti</button>
+</form>
+<p id="err" role="alert" hidden></p>
+<div id="ex"><span>Išgalvoti pavyzdžiai:</span></div>
+</div></header>
+<main id="out">
+<section id="verdict" class="band" aria-live="polite"><div class="in">
+<div><p id="tag"></p><h2 id="head"></h2><p id="lead"></p><p id="note"></p></div>
+<div class="mail"><dl><dt>Nuo</dt><dd id="from"></dd><dt>Tema</dt><dd>Pasikeitė mūsų banko sąskaita</dd></dl>
+<p>Sveiki, nuo šiandien mokėjimus prašome pervesti į naują sąskaitą.</p><strong id="stamp"></strong></div>
+</div></section>
+<section class="band"><div class="in" id="checks"></div></section>
+<section class="band" id="todo"><div class="in"><h2>Ką daryti</h2><ol id="steps"></ol></div></section>
+</main>
+<footer class="band foot"><div class="in">
+<p>Patikra skaito tik viešus domeno DNS įrašus. Laiškų ji nesiunčia ir prie jūsų pašto nesijungia. Užklausos keliauja iš jūsų naršyklės į „Cloudflare“, o jei ji neatsako, į „Google“ DNS paslaugą.</p>
+<p>DMARC neapsaugo nuo panašiai atrodančių domenų, pavyzdžiui, kai vietoj „imone.lt“ rašoma „lmone.lt“, ir nuo laiškų iš nulaužtos jūsų pašto dėžutės.</p>
+</div></footer>
+
+<script id="logic">
+// DNS įrašų analizė. Be DOM, todėl testai vykdo šį bloką atskirai (test.mjs).
+const SELECTORS = ['default','google','selector1','selector2','k1','k2','k3','s1','s2','mail','dkim','x','zmail','zoho','sig1','protonmail','hostingermail-a','hostingermail-b','hostingermail-c'];
+const LEVELS = ['none','quarantine','reject'];
+
+function cleanDomain(raw) {
+  const s = raw.trim().replace(/^.*@/, '');
+  try {
+    const host = new URL(/^[a-z]+:\/\//i.test(s) ? s : 'http://' + s).hostname.replace(/\.$/, '').replace(/^www\./, '');
+    const labels = host.split('.');
+    const ok = host.length <= 253 && labels.length > 1 && labels.every(l => /^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$/.test(l)) && !/^\d+$/.test(labels.at(-1));
+    return ok ? host : null;
+  } catch { return null; }
+}
+
+// „Cloudflare“ grąžina TXT dalis kabutėse, „Google“ be jų.
+function txtValue(data) {
+  if (!data.startsWith('"')) return data;
+  return [...data.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1].replace(/\\(.)/g, '$1')).join('');
+}
+
+async function dns(name, type) {
+  const code = { TXT: 16, MX: 15 }[type];
+  for (const base of ['https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve']) {
+    try {
+      const r = await fetch(`${base}?name=${encodeURIComponent(name)}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal: AbortSignal.timeout(6000) });
+      const j = await r.json();
+      // Tik 0 ir 3 yra atsakymai. SERVFAIL nereiškia, kad įrašo nėra.
+      if (j.Status === 0 || j.Status === 3) return { missing: j.Status === 3, values: (j.Answer || []).filter(a => a.type === code).map(a => type === 'TXT' ? txtValue(a.data) : a.data) };
+    } catch { /* bandomas kitas serveris */ }
+  }
+  throw new Error('dns');
+}
+
+function parseDmarc(values) {
+  const found = values.filter(v => /^\s*v\s*=\s*DMARC1\s*(;|$)/.test(v));
+  if (found.length !== 1) return found.length ? { many: true, record: found.join('\n') } : null;
+  const tags = Object.fromEntries(found[0].split(';').map(t => t.split('=')).filter(t => t.length > 1).map(([k, ...v]) => [k.trim().toLowerCase(), v.join('=').trim()]));
+  return { record: found[0], tags };
+}
+
+// RFC 9989: pirma paties domeno įrašas, paskui aukščiausio tėvinio domeno. Dvigubi įrašai praleidžiami.
+async function findDmarc(domain, query) {
+  const labels = domain.split('.');
+  let best = null, many = null;
+  // shortcut: sustoja ties dviem dalimis, todėl neatpažįsta „co.uk“ tipo galūnių; keisti, jei tikrinsim ne tik .lt.
+  for (let i = 0; i <= labels.length - 2; i++) {
+    const host = labels.slice(i).join('.');
+    const rec = parseDmarc((await query('_dmarc.' + host, 'TXT')).values);
+    if (rec?.many) many ??= rec;
+    else if (rec) {
+      best = { ...rec, host, inherited: i > 0 };
+      if (i === 0 || rec.tags.psd === 'n') break;
+    }
+  }
+  return best || many;
+}
+
+function dmarcLevel(rec) {
+  if (!rec || rec.many) return { level: 0, partial: false, subLevel: 0 };
+  const { p, sp = p, np = sp, pct, t } = rec.tags;
+  // Neteisinga p, sp ar np reikšmė panaikina visą taisyklę.
+  const nums = [p, sp, np].map(v => LEVELS.indexOf((v ?? '').toLowerCase()));
+  if (nums.includes(-1)) return { level: 0, partial: false, subLevel: 0 };
+  const share = /^\d+$/.test(pct ?? '') ? Math.min(100, +pct) : 100;
+  const drop = /^y$/i.test(t ?? '') || share === 0 ? 1 : 0;
+  const [main, sub, ghost] = nums.map(n => Math.max(0, n - drop));
+  return { level: rec.inherited ? sub : main, partial: share > 0 && share < 100, subLevel: Math.min(sub, ghost) };
+}
+
+// Eina per include ir redirect: skaičiuoja DNS užklausas (riba 10) ir ieško leidimo visiems.
+// shortcut: nevertina exists: ir makrokomandų; pridėti, jei tikruose domenuose pasitaikys.
+async function walkSpf(domain, query, state = { lookups: 0 }) {
+  const { values } = await query(domain, 'TXT');
+  const found = values.filter(v => /^v=spf1(\s|$)/i.test(v));
+  if (found.length !== 1) return { count: found.length, record: found.join('\n'), open: false, state };
+  let open = false, redirect = null;
+  // Neatsakęs svetimas įrašas neturi sustabdyti visos patikros.
+  const nested = d => walkSpf(d, query, state).then(r => r.open, () => { state.incomplete = true; return false; });
+  for (const term of found[0].toLowerCase().split(/\s+/).slice(1)) {
+    if (/^\+?(all|ip4:[\d.]+\/[0-7]|ip6:[\da-f:]+\/[0-7]|(a|mx)(:[^/]+)?\/[0-7](\/\/\d+)?)$/.test(term)) open = true;
+    if (/^[+?~-]?all$/.test(term)) { redirect = null; break; }
+    if (/^[+?~-]?(include:|exists:|(a|mx|ptr)([:/]|$))|^redirect=/.test(term)) state.lookups++;
+    if (term.startsWith('redirect=')) redirect = term.slice(9);
+    const inc = term.match(/^\+?include:([^%]+)$/);
+    if (inc && state.lookups <= 20) open = await nested(inc[1]) || open;
+  }
+  if (redirect && !redirect.includes('%') && state.lookups <= 20) open = await nested(redirect) || open;
+  return { count: 1, record: found[0], open, state };
+}
+
+const isDkim = v => /(^|;)\s*p\s*=\s*[A-Za-z0-9+/]/.test(v) && !/^\s*v\s*=\s*(?!DKIM1\s*(;|$))/.test(v);
+
+async function checkDomain(domain, query = dns) {
+  const root = await query(domain, 'TXT');
+  if (root.missing) return { domain, missing: true };
+  const org = domain.split('.').slice(-2).join('.');
+  const [dmarc, spf, orgSpf, mx, keys] = await Promise.all([
+    findDmarc(domain, query), walkSpf(domain, query), org === domain ? null : walkSpf(org, query), query(domain, 'MX'),
+    Promise.allSettled(SELECTORS.map(s => query(`${s}._domainkey.${domain}`, 'TXT').then(r => r.values.some(isDkim) ? s : null)))
+  ]);
+  const dkim = keys.map(k => k.value).filter(Boolean);
+  const { level, partial, subLevel } = dmarcLevel(dmarc);
+  // Pagal nutylėjimą DMARC tenkinasi ir tėvinio domeno SPF, nebent aspf=s.
+  const openHost = spf.open ? domain : orgSpf?.open && dmarc?.tags?.aspf?.toLowerCase() !== 's' ? org : null;
+  const state = level === 0 || openHost ? 'open' : level === 2 && !partial ? 'safe' : 'part';
+  return {
+    domain, state, level, partial, dmarc, dkim, dkimFailed: keys.some(k => k.status === 'rejected'),
+    spf: { count: spf.count, record: openHost === org ? orgSpf?.record ?? spf.record : spf.record, open: !!openHost, openHost, lookups: spf.state.lookups, incomplete: !!(spf.state.incomplete || orgSpf?.state.incomplete) },
+    receives: mx.values.some(v => !/^\d+\s+\.$/.test(v)),
+    weakSubdomains: level > 0 && !dmarc.inherited && subLevel === 0
+  };
+}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'v=DKIM1; k=rsa; p=MIIBIjANpavyzdys';
+const EXAMPLES = {
+  'atvira.example': { '': ['v=spf1 include:_spf.pastas.example ~all'], '_spf.pastas.example': ['v=spf1 ip4:192.0.2.0/24 ~all'] },
+  'pusiaukele.example': { '': ['v=spf1 ip4:192.0.2.10 ~all'], '_dmarc': ['v=DMARC1; p=quarantine; rua=mailto:dmarc@pusiaukele.example'], 'default._domainkey': [KEY] },
+  'apsaugota.example': { '': ['v=spf1 ip4:192.0.2.20 -all'], '_dmarc': ['v=DMARC1; p=reject; rua=mailto:dmarc@apsaugota.example'], 'selector1._domainkey': [KEY] }
+};
+const exampleQuery = domain => async (name, type) => {
+  if (type === 'MX') return { values: ['10 mail.' + domain + '.'] };
+  const key = name === domain ? '' : name.endsWith('.' + domain) ? name.slice(0, -domain.length - 1) : name;
+  return { values: EXAMPLES[domain][key] || [] };
+};
+
+function verdict(r) {
+  const d = r.domain;
+  if (r.spf.open) return [`Taip, kiti gali siųsti laiškus ${d} vardu`, `Domeno ${r.spf.openHost} SPF įrašas leidžia siųsti laiškus iš bet kurio arba beveik bet kurio pasaulio serverio. Tokia klastotė praeina patikras kaip tikras jūsų laiškas.`, 'Atrodo kaip tikras'];
+  if (r.level === 0) return [`Taip, kiti gali siųsti laiškus ${d} vardu`, 'Jūsų domenas nenurodo gavėjų paštui stabdyti klastočių. Dalį jų gali sulaikyti šlamšto filtrai, bet tuo pasikliauti negalima.', 'Nestabdoma'];
+  if (r.partial) return ['Apsauga taikoma tik daliai laiškų', `Domenas ${d} prašo stabdyti tik dalį klastočių. Kitos gali pasiekti gavėją.`, 'Kartais praeina'];
+  if (r.level === 1) return ['Klastotės turėtų patekti į šlamštą', `Domenas ${d} prašo įtartinus laiškus dėti į šlamštą, bet jų neatmesti. Gavėjas tokį laišką vis dar gali atsidaryti.`, 'Į šlamštą'];
+  return ['Ne, klastotės turėtų būti atmestos', `Domenas ${d} prašo gavėjų pašto atmesti laiškus, kurie tik apsimeta jūsų. Taip elgiasi DMARC tikrinantys paštai, tarp jų „Gmail“ ir „Outlook“.`, 'Atmesta'];
+}
+
+function notes(r) {
+  return [
+    r.level > 0 && !r.spf.count && !r.dkim.length && !r.dkimFailed && 'Neradome nei SPF, nei DKIM, todėl gali būti stabdomi ir jūsų pačių laiškai.',
+    r.spf.incomplete && !r.spf.open && 'Dalies SPF įrašo patikrinti nepavyko, todėl rezultatas gali būti nepilnas.',
+    r.weakSubdomains && !r.spf.open && `Ne visi subdomenai apsaugoti: laišką vis dar galima suklastoti iš adreso, kuris baigiasi, pavyzdžiui, @info.${r.domain}.`
+  ].filter(Boolean).join(' ');
+}
+
+function dmarcRow(r) {
+  const rec = r.dmarc, base = { name: 'DMARC', role: 'Nurodo, ką daryti su klastote', record: rec?.record };
+  if (!rec) return { ...base, status: 'Nėra', text: 'Gavėjų paštas negauna jokio nurodymo, ką daryti su laišku, kuris tik apsimeta jūsų.' };
+  if (rec.many) return { ...base, status: 'Klaida', text: 'Yra keli DMARC įrašai. Tokiu atveju gavėjai nepaiso nė vieno.' };
+  const from = rec.inherited ? ` Taisyklė paveldėta iš ${rec.host}.` : '';
+  if (r.level === 0) return { ...base, status: 'Tik stebi', text: 'Įrašas yra, bet klastočių stabdyti neprašo.' + from };
+  if (r.partial) return { ...base, status: 'Dalinė', text: `Taisyklė taikoma ${rec.tags.pct} % laiškų.` + from };
+  return { ...base, status: r.level === 1 ? 'Į šlamštą' : 'Atmeta', text: (r.level === 1 ? 'Klastotes prašoma dėti į šlamštą.' : 'Klastotes prašoma atmesti. Tai griežčiausia taisyklė.') + from };
+}
+function spfRow({ spf }) {
+  const base = { name: 'SPF', role: 'Sąrašas, kas gali siųsti jūsų vardu', record: spf.record };
+  if (!spf.count) return { ...base, status: 'Nėra', text: 'Nenurodyta, kurie serveriai siunčia jūsų laiškus.' };
+  if (spf.count > 1) return { ...base, status: 'Klaida', text: 'Yra keli SPF įrašai, o leidžiamas tik vienas. Patikra dėl to nepavyksta.' };
+  if (spf.open) return { ...base, status: 'Leidžia visiems', text: `Domeno ${spf.openHost} sąraše įrašytas visas arba beveik visas internetas. Tai reikia taisyti pirmiausia.` };
+  if (spf.lookups > 10) return { ...base, status: 'Per ilgas', text: `Įrašui reikia bent ${spf.lookups} DNS užklausų, o riba yra 10. Patikra gali nepavykti ir tikriems jūsų laiškams.` };
+  return { ...base, status: 'Yra', text: 'Siuntėjų sąrašas nurodytas. Vienas SPF klastočių nesustabdo, nes netikrina adreso, kurį mato žmogus.' };
+}
+function dkimRow({ dkim, dkimFailed }) {
+  const base = { name: 'DKIM', role: 'Skaitmeninis laiško parašas' };
+  return dkim.length ? { ...base, status: 'Rastas', text: `Rastas parašo raktas (${dkim.join(', ')}). Ar juo pasirašomi visi laiškai, matyti tik iš tikro laiško.` }
+    : dkimFailed ? { ...base, status: 'Nepatikrinta', text: 'Nepavyko gauti dalies DNS atsakymų. Pabandykite dar kartą.' }
+    : { ...base, status: 'Neaišku', text: 'Dažniausiais pavadinimais rakto neradome. Jis gali būti pavadintas kitaip, todėl tai dar nereiškia, kad jo nėra.' };
+}
+
+function steps(r) {
+  const openFix = r.spf.open && `Pirmiausia iš domeno ${r.spf.openHost} SPF įrašo pašalinkite leidimą siųsti visiems. Prieš tai surašykite tikruosius siuntėjus, kad jų laiškai nedingtų.`;
+  if (r.level === 2 && !r.partial) return [
+    openFix,
+    !r.dkim.length && 'Įsitikinkite, kad DKIM įjungtas visose paslaugose, kurios siunčia laiškus jūsų vardu.',
+    r.spf.count !== 1 && 'Sutvarkykite SPF: turi būti lygiai vienas įrašas su visais jūsų siuntėjais.',
+    r.spf.lookups > 10 && 'Sutrumpinkite SPF įrašą iki 10 DNS užklausų.',
+    r.weakSubdomains && 'Sugriežtinkite taisyklę ir subdomenams (DMARC žymės „sp“ ir „np“).',
+    'Pradėję naudoti naują laiškų siuntimo paslaugą, pirma pridėkite ją prie SPF ir DKIM, kad jos laiškai nebūtų atmesti.',
+    'Stebėkite DMARC ataskaitas: jos parodo, kas siunčia jūsų vardu.'
+  ].filter(Boolean);
+  return [
+    openFix,
+    r.dmarc?.many && 'Palikite lygiai vieną DMARC įrašą, kitus ištrinkite.',
+    !r.receives && r.level === 0 && 'Šis domenas laiškų nepriima. Jei iš jo ir nesiunčiate, užtenka dviejų DNS įrašų: SPF „v=spf1 -all“ ir DMARC „v=DMARC1; p=reject“. Kiti žingsniai tada nereikalingi.',
+    'Surašykite viską, kas siunčia laiškus jūsų vardu: pašto paslaugą, sąskaitų programą, naujienlaiškius, svetainės formas.',
+    'Sutvarkykite SPF ir įjunkite DKIM kiekvienai iš šių paslaugų.',
+    r.level === 0 && !r.dmarc?.many && !r.dmarc?.tags?.rua && 'Įjunkite DMARC stebėjimo režimu (p=none) su ataskaitomis ir kelias savaites žiūrėkite, kas siunčia jūsų vardu.',
+    r.level === 0 ? 'Kai ataskaitose visi tikri siuntėjai praeina patikrą, griežtinkite taisyklę iki „quarantine“, paskui iki „reject“.' : 'Peržiūrėkite DMARC ataskaitas ir, jei visi tikri siuntėjai praeina patikrą, taikykite „reject“ visiems laiškams.',
+    'Neįjunkite „reject“ iš karto: kartu su klastotėmis gali dingti jūsų pačių sąskaitos ir laiškai.'
+  ].filter(Boolean);
+}
+
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
+function card(c) {
+  const a = document.createElement('article');
+  a.append(el('h3', c.name), el('div', c.role, 'role'), el('b', c.status), el('p', c.text));
+  if (c.record) { const d = document.createElement('details'); d.append(el('summary', 'Rodyti DNS įrašą'), el('code', c.record)); a.append(d); }
+  return a;
+}
+function render(r, example) {
+  const [head, lead, stamp] = verdict(r);
+  $('verdict').className = 'band ' + r.state;
+  $('tag').textContent = example ? 'Pavyzdys su išgalvotu domenu' : 'Rezultatas: ' + r.domain;
+  $('head').textContent = head; $('lead').textContent = lead; $('stamp').textContent = stamp;
+  $('note').textContent = notes(r); $('note').hidden = !notes(r);
+  $('from').textContent = 'buhalterija@' + r.domain;
+  $('checks').replaceChildren(...[dmarcRow, spfRow, dkimRow].map(f => card(f(r))));
+  $('steps').replaceChildren(...steps(r).map(s => el('li', s)));
+  $('out').hidden = false;
+}
+const fail = msg => { $('err').textContent = msg; $('err').hidden = !msg; if (msg) $('out').hidden = true; };
+
+let run = 0;
+async function start(domain) {
+  const id = ++run, example = Object.hasOwn(EXAMPLES, domain);
+  fail(''); $('go').disabled = true; $('go').textContent = 'Tikrinama…';
+  try {
+    const r = await checkDomain(domain, example ? exampleQuery(domain) : dns);
+    if (id !== run) return;
+    if (r.missing) fail(`Domeno ${domain} nėra. Patikrinkite, ar gerai parašėte.`); else render(r, example);
+  } catch {
+    if (id === run) fail('Nepavyko gauti DNS atsakymo, todėl rezultato nerodome. Pabandykite dar kartą po minutės.');
+  } finally {
+    if (id === run) { $('go').disabled = false; $('go').textContent = 'Patikrinti'; }
+  }
+}
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const domain = cleanDomain($('d').value);
+  if (domain) start(domain); else fail('Įveskite domeną, pavyzdžiui, imone.lt.');
+});
+[['atvira.example', 'neapsaugota įmonė'], ['pusiaukele.example', 'dalinė apsauga'], ['apsaugota.example', 'apsaugota įmonė']].forEach(([d, name]) => {
+  const b = el('button', name); b.type = 'button'; b.onclick = () => { $('d').value = d; start(d); }; $('ex').append(b);
+});
+start('atvira.example');
+}
+</script>
+</body>
+</html>
