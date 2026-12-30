@@ -75,6 +75,7 @@ $zip = function (array $files) {
 $docx = fn($text) => $zip(['word/document.xml' => "<w:p><w:t>$text</w:t></w:p><w:p><w:t>PHP &amp; SQL</w:t></w:p>"]);
 check(doc_kind('PD/2 priedas. Techninė specifikacija.docx') === 'spec' && doc_kind('1_TS_GPU.docx') === 'spec'
     && doc_kind('4_kvalifikacija.docx') === 'req' && doc_kind('Sutarties Specialiosios sąlygos.docx') === null
+    && doc_kind('Pasiūlymo forma TS.docx') === null && doc_kind('Informacinės sistemos techninė specifikacija.docx') === 'spec'
     && doc_kind('Techninė specifikacija.pdf') === null, 'document kinds');
 $aiAnswer = str_repeat('Reikia sukurti svetainę. ', 4);
 $aiAsked = null;
