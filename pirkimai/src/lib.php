@@ -2,8 +2,6 @@
 declare(strict_types=1);
 date_default_timezone_set('Europe/Vilnius');
 
-// BVPŽ (CPV) prefixes counted as IT: software, IT services, computers, networks, computer repair.
-const IT_CPV = ['48', '72', '302', '324', '5031', '5032'];
 // shortcut: one global cap instead of per-visitor limits, add those if real sign-ups ever hit it
 const MAX_SIGNUPS_PER_DAY = 100;
 
@@ -19,38 +17,39 @@ function db_open(string $path): PDO
     ]);
     $db->exec('CREATE TABLE IF NOT EXISTS tenders (
         seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, title TEXT NOT NULL, buyer TEXT NOT NULL,
-        cpv TEXT NOT NULL, value REAL, deadline TEXT NOT NULL, url TEXT NOT NULL, summary TEXT)');
+        cpv TEXT NOT NULL, value REAL, deadline TEXT NOT NULL, url TEXT NOT NULL,
+        description TEXT NOT NULL, is_it INTEGER NOT NULL, closed INTEGER NOT NULL, summary TEXT)');
     $db->exec('CREATE TABLE IF NOT EXISTS subscribers (
         email TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, requested_at INTEGER NOT NULL,
         confirmed_at INTEGER, last_seq INTEGER NOT NULL DEFAULT 0)');
     return $db;
 }
 
-/** $cpv is a list of codes such as "72000000-Informacinių technologijų paslaugos". */
-function is_it(array $cpv): bool
+/** BVPŽ (CPV) codes counted as IT: software, IT services, computers, networks, computer repair. */
+function it_codes(): array
 {
-    foreach ($cpv as $code) {
-        foreach (IT_CPV as $prefix) {
-            if (str_starts_with(trim($code), $prefix)) {
-                return true;
-            }
-        }
-    }
-    return false;
+    static $codes;
+    return $codes ??= file(__DIR__ . '/it-cpv.txt', FILE_IGNORE_NEW_LINES);
 }
 
-/** Deadline is "YYYY-MM-DD HH:MM", Vilnius time. A changed tender keeps its seq, so it is not mailed twice. */
+/** $cpv has one code per line, such as "72000000-IT paslaugos". Only the first, main one counts:
+ *  lab reagents and trucks often list some software further down. */
+function is_it(string $cpv): bool
+{
+    return in_array(substr($cpv, 0, 8), it_codes(), true);
+}
+
+/** Deadline is "YYYY-MM-DD HH:MM", Vilnius time. Non-IT tenders are kept too, so their pages are read only once. */
 function save_tender(PDO $db, array $t): void
 {
-    $db->prepare('INSERT INTO tenders (id, title, buyer, cpv, value, deadline, url)
-        VALUES (:id, :title, :buyer, :cpv, :value, :deadline, :url)
-        ON CONFLICT(id) DO UPDATE SET title = excluded.title, buyer = excluded.buyer, cpv = excluded.cpv,
-        value = excluded.value, deadline = excluded.deadline, url = excluded.url')->execute($t);
+    $db->prepare('INSERT INTO tenders (id, title, buyer, cpv, value, deadline, url, description, is_it, closed)
+        VALUES (:id, :title, :buyer, :cpv, :value, :deadline, :url, :description, :is_it, :closed)')
+        ->execute($t + ['is_it' => (int) is_it($t['cpv'])]);
 }
 
 function open_tenders(PDO $db, string $now, int $afterSeq = 0): array
 {
-    $q = $db->prepare('SELECT * FROM tenders WHERE deadline > ? AND seq > ? ORDER BY deadline');
+    $q = $db->prepare('SELECT * FROM tenders WHERE is_it = 1 AND closed = 0 AND deadline > ? AND seq > ? ORDER BY deadline');
     $q->execute([$now, $afterSeq]);
     return $q->fetchAll();
 }
@@ -96,12 +95,21 @@ function money(?float $v): string
     return $v ? number_format($v, 0, ',', ' ') . ' €' : 'nenurodyta';
 }
 
+/** The AI summary if there is one, else the buyer's own description unless it only repeats the title. */
+function about(array $t): string
+{
+    if ($t['summary']) {
+        return 'DI santrauka: ' . $t['summary'];
+    }
+    return $t['description'] === $t['title'] ? '' : $t['description'];
+}
+
 function digest_text(array $tenders, string $unsubscribeUrl): string
 {
     $out = "Nauji IT viešieji pirkimai\n\n";
     foreach ($tenders as $t) {
         $out .= "{$t['title']}\nPirkėjas: {$t['buyer']}\nVertė: " . money($t['value'])
-            . "\nPasiūlymai iki: {$t['deadline']}\n" . ($t['summary'] ? $t['summary'] . "\n" : '') . "{$t['url']}\n\n";
+            . "\nPasiūlymai iki: {$t['deadline']}\n" . (($about = about($t)) ? "$about\n" : '') . "{$t['url']}\n\n";
     }
     return $out . "Šaltinis: CVP IS. Prieš teikdami pasiūlymą patikrinkite terminą pirkimo puslapyje.\n"
         . "Atsisakyti laiškų: $unsubscribeUrl\n";

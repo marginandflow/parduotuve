@@ -72,7 +72,7 @@ $ask = !$post ? (['patvirtinti' => 'Patvirtinti registraciją', 'atsisakyti' => 
 <ul>
 <?php foreach ($list as $t): ?>
 <li><a href="<?= $h($t['url']) ?>" rel="noopener"><?= $h($t['title']) ?></a>
-<?php if ($t['summary']): ?><p><?= $h($t['summary']) ?></p><?php endif; ?>
+<?php if ($about = about($t)): ?><p><?= $h($about) ?></p><?php endif; ?>
 <dl><dt>Pirkėjas</dt><dd><?= $h($t['buyer']) ?></dd><dt>Vertė</dt><dd><?= $h(money($t['value'])) ?></dd><dt>Pasiūlymai iki</dt><dd><?= $h($t['deadline']) ?></dd></dl></li>
 <?php endforeach; ?>
 </ul>
